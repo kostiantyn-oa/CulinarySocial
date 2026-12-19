@@ -4,14 +4,24 @@ import Divider from '@mui/material/Divider'
 import IconButton from '@mui/material/IconButton'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
-import { Link as RouterLink } from 'react-router-dom'
+import Typography from '@mui/material/Typography'
+import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import { hasRole } from '../../features/auth/useCurrentUser'
 import type { CurrentUser } from '../../features/auth/types'
+import { useAuth } from '../../features/auth/useAuth'
 
-/** Меню аватара. Пункт «Вийти» запрацює на етапі 2. */
+/** Меню аватара. */
 export function UserMenu({ user }: { user: CurrentUser }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const close = () => setAnchor(null)
+  const { logout } = useAuth()
+  const navigate = useNavigate()
+
+  const handleLogout = async () => {
+    close()
+    await logout()
+    navigate('/', { replace: true })
+  }
 
   const links = [
     { to: `/u/${user.userName}`, label: 'Мій профіль' },
@@ -29,11 +39,18 @@ export function UserMenu({ user }: { user: CurrentUser }) {
   return (
     <>
       <IconButton onClick={(e) => setAnchor(e.currentTarget)} aria-label="Меню користувача" sx={{ p: 0.5 }}>
-        <Avatar src={user.avatarUrl} alt={user.displayName} sx={{ width: 32, height: 32 }}>
+        <Avatar alt={user.displayName} sx={{ width: 32, height: 32 }}>
           {user.displayName.charAt(0).toUpperCase()}
         </Avatar>
       </IconButton>
       <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={close}>
+        <MenuItem disabled sx={{ opacity: '1 !important', flexDirection: 'column', alignItems: 'flex-start' }}>
+          <Typography variant="subtitle2">{user.displayName}</Typography>
+          <Typography variant="body2" color="text.secondary">
+            @{user.userName}
+          </Typography>
+        </MenuItem>
+        <Divider />
         {links.map((link) => (
           <MenuItem key={link.to} component={RouterLink} to={link.to} onClick={close}>
             {link.label}
@@ -46,7 +63,7 @@ export function UserMenu({ user }: { user: CurrentUser }) {
           </MenuItem>
         ))}
         <Divider />
-        <MenuItem onClick={close}>Вийти</MenuItem>
+        <MenuItem onClick={handleLogout}>Вийти</MenuItem>
       </Menu>
     </>
   )

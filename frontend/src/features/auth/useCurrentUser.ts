@@ -1,13 +1,11 @@
-import type { CurrentUser } from './types'
+import type { CurrentUser, Role } from './types'
+import { useAuth } from './useAuth'
 
-/**
- * Поточний користувач. Етап 1: завжди гість (null).
- * На етапі 2 значення братиметься з AuthProvider (GET /api/auth/me).
- */
+/** Поточний користувач або null для гостя (і поки сесія відновлюється). */
 export function useCurrentUser(): CurrentUser | null {
-  return null
+  return useAuth().user
 }
 
-export function hasRole(user: CurrentUser | null, role: CurrentUser['roles'][number]) {
+export function hasRole(user: CurrentUser | null, role: Role) {
   return user?.roles.includes(role) ?? false
 }

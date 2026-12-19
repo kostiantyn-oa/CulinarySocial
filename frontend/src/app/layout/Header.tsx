@@ -11,7 +11,8 @@ import IconButton from '@mui/material/IconButton'
 import Toolbar from '@mui/material/Toolbar'
 import Tooltip from '@mui/material/Tooltip'
 import { NavLink, Link as RouterLink } from 'react-router-dom'
-import { hasRole, useCurrentUser } from '../../features/auth/useCurrentUser'
+import { useAuth } from '../../features/auth/useAuth'
+import { hasRole } from '../../features/auth/useCurrentUser'
 import { CreateMenu } from './CreateMenu'
 import { HeaderSearch } from './HeaderSearch'
 import { Logo } from './Logo'
@@ -25,7 +26,7 @@ import { ASSISTANT_LINK, SECTION_LINKS } from './navigation'
  * Гість бачить «Увійти» та «Реєстрація».
  */
 export function Header() {
-  const user = useCurrentUser()
+  const { status, user } = useAuth()
   const isChef = hasRole(user, 'Chef')
   const [drawerOpen, setDrawerOpen] = useState(false)
   const unreadCount = 0 // етап 9: GET /api/me/notifications/unread-count
@@ -89,7 +90,7 @@ export function Header() {
             {ASSISTANT_LINK.label}
           </Button>
 
-          {user ? (
+          {status === 'loading' ? null : user ? (
             <>
               <Box sx={{ display: { xs: 'none', md: 'block' } }}>
                 <CreateMenu isChef={isChef} />

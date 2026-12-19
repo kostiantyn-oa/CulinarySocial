@@ -1,5 +1,7 @@
 using System.Globalization;
 using CulinarySocial.Application.Common.Behaviors;
+using CulinarySocial.Application.Features.Auth.Common;
+using CulinarySocial.Application.Features.Auth.Google;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -30,6 +32,11 @@ public static class DependencyInjection
 
         // Абстракція часу: у тестах можна підставити фіксований час
         services.AddSingleton(TimeProvider.System);
+
+        // Спільні сервіси автентифікації
+        services.AddScoped<AuthSessionIssuer>();
+        services.AddScoped<EmailConfirmationService>();
+        services.AddScoped<UserNameGenerator>();
 
         return services;
     }

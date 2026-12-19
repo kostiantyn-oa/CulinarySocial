@@ -1,5 +1,6 @@
 using System.Text.Json;
 using CulinarySocial.Application.Common.Exceptions;
+using CulinarySocial.Domain.Common;
 using FluentValidation;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
@@ -7,7 +8,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace CulinarySocial.Api.Middleware;
 
 /// <summary>
-/// Перетворює винятки на ProblemDetails. Помилки валідації — 400 зі списком помилок по полях.
+/// Перетворює винятки на ProblemDetails. Помилки валідації — 400 зі списком помилок по полях,
+/// порушення доменних правил — 400 з поясненням.
 /// </summary>
 internal sealed class GlobalExceptionHandler(
     IProblemDetailsService problemDetailsService,
@@ -23,6 +25,8 @@ internal sealed class GlobalExceptionHandler(
                 Status = StatusCodes.Status400BadRequest,
                 Title = "Помилка валідації даних.",
             },
+            DomainException domain => Create(StatusCodes.Status400BadRequest, "Неприпустима дія.", domain.Message),
+            UnauthorizedException unauthorized => Create(StatusCodes.Status401Unauthorized, "Потрібна автентифікація.", unauthorized.Message),
             NotFoundException notFound => Create(StatusCodes.Status404NotFound, "Не знайдено.", notFound.Message),
             ForbiddenAccessException forbidden => Create(StatusCodes.Status403Forbidden, "Доступ заборонено.", forbidden.Message),
             ConflictException conflict => Create(StatusCodes.Status409Conflict, "Конфлікт даних.", conflict.Message),
