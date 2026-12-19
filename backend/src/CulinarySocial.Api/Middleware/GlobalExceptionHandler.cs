@@ -1,0 +1,58 @@
+using System.Text.Json;
+using CulinarySocial.Application.Common.Exceptions;
+using FluentValidation;
+using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Mvc;
+
+namespace CulinarySocial.Api.Middleware;
+
+/// <summary>
+/// Перетворює винятки на ProblemDetails. Помилки валідації — 400 зі списком помилок по полях.
+/// </summary>
+internal sealed class GlobalExceptionHandler(
+    IProblemDetailsService problemDetailsService,
+    ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
+{
+    public async ValueTask<bool> TryHandleAsync(
+        HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
+    {
+        ProblemDetails problem = exception switch
+        {
+            ValidationException validation => new ValidationProblemDetails(GroupErrors(validation))
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Помилка валідації даних.",
+            },
+            NotFoundException notFound => Create(StatusCodes.Status404NotFound, "Не знайдено.", notFound.Message),
+            ForbiddenAccessException forbidden => Create(StatusCodes.Status403Forbidden, "Доступ заборонено.", forbidden.Message),
+            ConflictException conflict => Create(StatusCodes.Status409Conflict, "Конфлікт даних.", conflict.Message),
+            _ => Create(StatusCodes.Status500InternalServerError, "Внутрішня помилка сервера.", null),
+        };
+
+        if (problem.Status == StatusCodes.Status500InternalServerError)
+        {
+            logger.LogError(exception, "Необроблений виняток: {Message}", exception.Message);
+        }
+
+        httpContext.Response.StatusCode = problem.Status!.Value;
+
+        return await problemDetailsService.TryWriteAsync(new ProblemDetailsContext
+        {
+            HttpContext = httpContext,
+            ProblemDetails = problem,
+            Exception = exception,
+        });
+    }
+
+    private static ProblemDetails Create(int status, string title, string? detail)
+        => new() { Status = status, Title = title, Detail = detail };
+
+    // Ключі в camelCase, як у JSON: "Ingredients[0].Amount" -> "ingredients[0].amount"
+    private static Dictionary<string, string[]> GroupErrors(ValidationException exception)
+        => exception.Errors
+            .GroupBy(e => ToCamelCasePath(e.PropertyName))
+            .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).Distinct().ToArray());
+
+    private static string ToCamelCasePath(string propertyName)
+        => string.Join('.', propertyName.Split('.').Select(JsonNamingPolicy.CamelCase.ConvertName));
+}

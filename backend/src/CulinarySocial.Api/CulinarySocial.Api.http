@@ -1,0 +1,9 @@
+@Api = https://localhost:7180
+
+### Перевірка API
+GET {{Api}}/api/health
+Accept: application/json
+
+### Неіснуючий маршрут — має повернути ProblemDetails 404
+GET {{Api}}/api/does-not-exist
+Accept: application/json

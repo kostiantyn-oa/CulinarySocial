@@ -1,0 +1,42 @@
+# Локальне середовище: PostgreSQL + pgAdmin.
+# Паролі беруться з файлу .env (він у .gitignore). Шаблон: .env.example
+name: culinarysocial
+
+services:
+  postgres:
+    image: postgres:18
+    container_name: culinarysocial-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: culinarysocial
+      POSTGRES_USER: culinary
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5433:5432"   # 5433 на хості, щоб не конфліктувати з локальним 5432
+    volumes:
+      - postgres-data:/var/lib/postgresql   # для образу postgres 18+ монтується саме ця папка
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U culinary -d culinarysocial"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: culinarysocial-pgadmin
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@culinarysocial.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:?Set PGADMIN_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5050:80"
+    volumes:
+      - pgadmin-data:/var/lib/pgadmin
+      - ./docker/pgadmin/servers.json:/pgadmin4/servers.json:ro   # сервер БД з'являється автоматично
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  pgadmin-data:

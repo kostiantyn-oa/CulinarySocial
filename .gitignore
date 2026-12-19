@@ -1,0 +1,55 @@
+# ===== Секрети =====
+.env
+.env.local
+.env.*.local
+!.env.example
+secrets.json
+appsettings.*.local.json
+
+# ===== Завантажені користувачами файли =====
+uploads/
+
+# ===== .NET / Visual Studio =====
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+.vs/
+*.user
+*.rsuser
+*.suo
+*.userprefs
+*.userosscache
+*.sln.docstates
+TestResults/
+[Tt]est[Rr]esult*/
+*.trx
+coverage*.json
+coverage*.xml
+*.coverage
+*.coveragexml
+.idea/
+*.DotSettings.user
+launchSettings.local.json
+
+# ===== Node / Vite =====
+node_modules/
+dist/
+dist-ssr/
+*.local
+.vite/
+coverage/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ===== Редактори та ОС =====
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.swp
+*.log
