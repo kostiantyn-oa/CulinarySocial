@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Threading.RateLimiting;
+using CulinarySocial.Application.Common.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CulinarySocial.Api.Startup;
@@ -12,6 +13,9 @@ public static class RateLimitPolicies
 
     /// <summary>Оновлення сесії: 30 на хвилину з IP (кілька вкладок + автооновлення).</summary>
     public const string Refresh = "refresh";
+
+    /// <summary>Завантаження файлів: 30 на хвилину на користувача.</summary>
+    public const string Upload = "upload";
 }
 
 internal static class RateLimitingSetup
@@ -23,6 +27,7 @@ internal static class RateLimitingSetup
 
             options.AddPolicy(RateLimitPolicies.Auth, context => FixedWindowByIp(context, permitLimit: 10));
             options.AddPolicy(RateLimitPolicies.Refresh, context => FixedWindowByIp(context, permitLimit: 30));
+            options.AddPolicy(RateLimitPolicies.Upload, context => FixedWindowByUser(context, permitLimit: 30));
 
             // 429 теж у форматі ProblemDetails + заголовок Retry-After
             options.OnRejected = async (context, cancellationToken) =>
@@ -48,8 +53,18 @@ internal static class RateLimitingSetup
         });
 
     private static RateLimitPartition<string> FixedWindowByIp(HttpContext context, int permitLimit)
+        => FixedWindow("ip:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown"), permitLimit);
+
+    /// <summary>Для авторизованих — окремий ліміт на кожного користувача, інакше — на IP.</summary>
+    private static RateLimitPartition<string> FixedWindowByUser(HttpContext context, int permitLimit)
+    {
+        var userId = context.User.FindFirst(AppClaimTypes.UserId)?.Value;
+        return userId is null ? FixedWindowByIp(context, permitLimit) : FixedWindow("user:" + userId, permitLimit);
+    }
+
+    private static RateLimitPartition<string> FixedWindow(string key, int permitLimit)
         => RateLimitPartition.GetFixedWindowLimiter(
-            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            key,
             _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = permitLimit,

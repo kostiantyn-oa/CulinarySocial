@@ -19,6 +19,7 @@ builder.Services.AddApplication(builder.Configuration["MediatR:LicenseKey"]);
 builder.Services.AddInfrastructure(connectionString);
 builder.Services.AddOptions<AppOptions>().Bind(builder.Configuration.GetSection(AppOptions.SectionName));
 builder.Services.AddOptions<GoogleOptions>().Bind(builder.Configuration.GetSection(GoogleOptions.SectionName));
+builder.AddFileStorageOptions();
 
 // Автентифікація (JWT) і політики ролей
 builder.AddJwtAuthentication();
@@ -68,11 +69,13 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseUploadsStaticFiles(); // /uploads/… — завантажені зображення
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 app.MapControllers();
 
+await app.SeedDictionariesAsync();
 await app.EnsureAdminRolesAsync();
 
 await app.RunAsync();

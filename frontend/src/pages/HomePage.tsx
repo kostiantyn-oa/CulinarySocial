@@ -1,6 +1,7 @@
 import Stack from '@mui/material/Stack'
 import { ApiStatus } from '../components/ApiStatus'
 import { PagePlaceholder } from '../components/PagePlaceholder'
+import { Stage3Demo } from '../components/Stage3Demo'
 import { ThemePreview } from '../components/ThemePreview'
 
 export default function HomePage() {
@@ -17,10 +18,11 @@ export default function HomePage() {
         "Для авторизованих — «Нове від ваших підписок»",
       ]}
     >
-      {/* Тимчасово для етапу 1: перевірка проксі та теми */}
+      {/* Тимчасово: перевірка проксі, компонентів етапу 3 і теми (приберемо на етапі 5) */}
       <Stack direction="row">
         <ApiStatus />
       </Stack>
+      <Stage3Demo />
       <ThemePreview />
     </PagePlaceholder>
   )

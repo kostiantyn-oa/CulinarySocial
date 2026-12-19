@@ -1,3 +1,5 @@
+using CulinarySocial.Domain.Dictionaries;
+using CulinarySocial.Domain.Media;
 using CulinarySocial.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,6 +15,16 @@ public interface IApplicationDbContext
     DbSet<UserRole> UserRoles { get; }
     DbSet<RefreshToken> RefreshTokens { get; }
     DbSet<EmailToken> EmailTokens { get; }
+
+    DbSet<Ingredient> Ingredients { get; }
+    DbSet<IngredientCategory> IngredientCategories { get; }
+    DbSet<Allergen> Allergens { get; }
+    DbSet<Unit> Units { get; }
+    DbSet<Cuisine> Cuisines { get; }
+    DbSet<Category> Categories { get; }
+    DbSet<Tag> Tags { get; }
+
+    DbSet<MediaFile> MediaFiles { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

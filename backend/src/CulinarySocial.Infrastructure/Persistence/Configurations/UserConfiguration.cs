@@ -1,3 +1,4 @@
+using CulinarySocial.Domain.Media;
 using CulinarySocial.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -31,6 +32,12 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.Status).HasConversion<string>().HasMaxLength(20);
 
         builder.Ignore(u => u.HasPassword);
+
+        // Аватар — посилання на MediaFiles; якщо файл видалено, аватар просто зникає
+        builder.HasOne<MediaFile>()
+            .WithMany()
+            .HasForeignKey(u => u.AvatarId)
+            .OnDelete(DeleteBehavior.SetNull);
 
         builder.HasMany(u => u.Roles)
             .WithOne()

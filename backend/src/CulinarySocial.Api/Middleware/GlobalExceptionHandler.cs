@@ -25,6 +25,11 @@ internal sealed class GlobalExceptionHandler(
                 Status = StatusCodes.Status400BadRequest,
                 Title = "Помилка валідації даних.",
             },
+            // Kestrel: тіло запиту завелике (413) або пошкоджений multipart
+            BadHttpRequestException badRequest => Create(
+                badRequest.StatusCode,
+                badRequest.StatusCode == StatusCodes.Status413PayloadTooLarge ? "Файл завеликий (максимум 10 МБ)." : "Некоректний запит.",
+                null),
             DomainException domain => Create(StatusCodes.Status400BadRequest, "Неприпустима дія.", domain.Message),
             UnauthorizedException unauthorized => Create(StatusCodes.Status401Unauthorized, "Потрібна автентифікація.", unauthorized.Message),
             NotFoundException notFound => Create(StatusCodes.Status404NotFound, "Не знайдено.", notFound.Message),

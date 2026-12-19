@@ -31,6 +31,11 @@ export default defineConfig(({ mode }) => {
           target: apiTarget,
           secure: false, // dev-сертифікат ASP.NET Node.js не перевіряє
         },
+        // Завантажені зображення роздає бекенд (статичні файли)
+        '/uploads': {
+          target: apiTarget,
+          secure: false,
+        },
       },
     },
   }
