@@ -32,6 +32,7 @@ export function NotifyProvider({ children }: { children: ReactNode }) {
         }}
         autoHideDuration={message?.autoHideDuration === undefined ? 6000 : message.autoHideDuration}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        sx={{ displayPrint: 'none' }}
       >
         <Alert
           onClose={close}

@@ -32,7 +32,7 @@ export function Header() {
   const unreadCount = 0 // етап 9: GET /api/me/notifications/unread-count
 
   return (
-    <AppBar position="sticky">
+    <AppBar position="sticky" sx={{ displayPrint: 'none' }}>
       <Container maxWidth="xl">
         <Toolbar disableGutters sx={{ gap: 2 }}>
           <IconButton

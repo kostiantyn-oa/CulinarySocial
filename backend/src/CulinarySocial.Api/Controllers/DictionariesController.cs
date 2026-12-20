@@ -12,12 +12,18 @@ namespace CulinarySocial.Api.Controllers;
 [Route("api/dictionaries")]
 public sealed class DictionariesController(ISender sender) : ControllerBase
 {
-    /// <summary>Автодоповнення інгредієнтів: ?q=бор&amp;limit=10. Без q — перші за алфавітом.</summary>
+    /// <summary>
+    /// Автодоповнення інгредієнтів: ?q=бор&amp;limit=10. Без q — перші за алфавітом.
+    /// ?ids=…&amp;ids=… — конкретні інгредієнти (назви для фільтрів каталогу з URL).
+    /// </summary>
     [HttpGet("ingredients")]
     [ProducesResponseType<IReadOnlyList<IngredientDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<IngredientDto>>> SearchIngredients(
-        [FromQuery] string? q, [FromQuery] int limit = SearchIngredientsQuery.DefaultLimit, CancellationToken cancellationToken = default)
-        => Ok(await sender.Send(new SearchIngredientsQuery(q, limit), cancellationToken));
+        [FromQuery] string? q,
+        [FromQuery] int limit = SearchIngredientsQuery.DefaultLimit,
+        [FromQuery] List<Guid>? ids = null,
+        CancellationToken cancellationToken = default)
+        => Ok(await sender.Send(new SearchIngredientsQuery(q, limit, ids), cancellationToken));
 
     /// <summary>Запропонувати новий інгредієнт (потрапляє на модерацію). Якщо такий уже є — повертає наявний.</summary>
     [HttpPost("ingredients/suggest")]

@@ -11,8 +11,11 @@ import { Header } from './Header'
 export function AppLayout() {
   return (
     <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      {/* При друці лишається тільки вміст сторінки (рецепт); шапка ховається сама — вона sticky */}
       <Header />
-      <EmailConfirmationBanner />
+      <Box sx={{ displayPrint: 'none' }}>
+        <EmailConfirmationBanner />
+      </Box>
       <Container component="main" maxWidth="xl" sx={{ flexGrow: 1, py: { xs: 2, md: 4 } }}>
         <Suspense
           fallback={
@@ -24,7 +27,9 @@ export function AppLayout() {
           <Outlet />
         </Suspense>
       </Container>
-      <Footer />
+      <Box sx={{ displayPrint: 'none', mt: 'auto' }}>
+        <Footer />
+      </Box>
       <ScrollRestoration />
     </Box>
   )

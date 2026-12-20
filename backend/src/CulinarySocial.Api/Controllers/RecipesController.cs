@@ -1,0 +1,99 @@
+using CulinarySocial.Application.Common.Models;
+using CulinarySocial.Application.Features.Recipes.Common;
+using CulinarySocial.Application.Features.Recipes.CreateRecipe;
+using CulinarySocial.Application.Features.Recipes.DeleteRecipe;
+using CulinarySocial.Application.Features.Recipes.GetRecipe;
+using CulinarySocial.Application.Features.Recipes.GetRecipeForEdit;
+using CulinarySocial.Application.Features.Recipes.GetRecipes;
+using CulinarySocial.Application.Features.Recipes.GetSimilarRecipes;
+using CulinarySocial.Application.Features.Recipes.PublishRecipe;
+using CulinarySocial.Application.Features.Recipes.ScaleRecipe;
+using CulinarySocial.Application.Features.Recipes.UpdateRecipe;
+using MediatR;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace CulinarySocial.Api.Controllers;
+
+[ApiController]
+[Route("api/recipes")]
+public sealed class RecipesController(ISender sender) : ControllerBase
+{
+    /// <summary>Каталог опублікованих рецептів: пошук, фільтри, сортування, пагінація.</summary>
+    [HttpGet]
+    [ProducesResponseType<PagedResult<RecipeCardDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<PagedResult<RecipeCardDto>>> GetCatalog(
+        [FromQuery] GetRecipesQuery query, CancellationToken cancellationToken)
+        => Ok(await sender.Send(query, cancellationToken));
+
+    /// <summary>Сторінка рецепта. Чернетку бачить лише автор, прихований — автор і модератори; іншим — 404.</summary>
+    [HttpGet("{slug}")]
+    [ProducesResponseType<RecipeDetailDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<RecipeDetailDto>> GetBySlug(string slug, CancellationToken cancellationToken)
+        => Ok(await sender.Send(new GetRecipeQuery(slug), cancellationToken));
+
+    /// <summary>Кількості інгредієнтів на N порцій (1–100).</summary>
+    [HttpGet("{id:guid}/scale")]
+    [ProducesResponseType<RecipeScaleDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<RecipeScaleDto>> Scale(Guid id, [FromQuery] int servings, CancellationToken cancellationToken)
+        => Ok(await sender.Send(new ScaleRecipeQuery(id, servings), cancellationToken));
+
+    /// <summary>Схожі рецепти (категорія, кухня, теги, основні інгредієнти).</summary>
+    [HttpGet("{id:guid}/similar")]
+    [ProducesResponseType<IReadOnlyList<RecipeCardDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<RecipeCardDto>>> GetSimilar(
+        Guid id, [FromQuery] int limit = GetSimilarRecipesQuery.DefaultLimit, CancellationToken cancellationToken = default)
+        => Ok(await sender.Send(new GetSimilarRecipesQuery(id, limit), cancellationToken));
+
+    /// <summary>Створити чернетку. Помилки полів приходять з ключами «recipe.title», «recipe.steps[0].text»…</summary>
+    [HttpPost]
+    [Authorize]
+    [ProducesResponseType<RecipeEditorDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<RecipeEditorDto>> Create(SaveRecipeRequest recipe, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new CreateRecipeCommand(recipe), cancellationToken);
+        return CreatedAtAction(nameof(GetForEdit), new { id = result.Id }, result);
+    }
+
+    /// <summary>Рецепт для редактора (лише автор).</summary>
+    [HttpGet("{id:guid}/edit")]
+    [Authorize]
+    [ProducesResponseType<RecipeEditorDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<RecipeEditorDto>> GetForEdit(Guid id, CancellationToken cancellationToken)
+        => Ok(await sender.Send(new GetRecipeForEditQuery(id), cancellationToken));
+
+    /// <summary>Зберегти зміни (рецепт цілком; id рядків — з попередньої відповіді).</summary>
+    [HttpPut("{id:guid}")]
+    [Authorize]
+    [ProducesResponseType<RecipeEditorDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<RecipeEditorDto>> Update(Guid id, SaveRecipeRequest recipe, CancellationToken cancellationToken)
+        => Ok(await sender.Send(new UpdateRecipeCommand(id, recipe), cancellationToken));
+
+    /// <summary>Опублікувати: підтверджений email, щонайменше 1 інгредієнт і 1 крок.</summary>
+    [HttpPost("{id:guid}/publish")]
+    [Authorize]
+    [ProducesResponseType<RecipeEditorDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<RecipeEditorDto>> Publish(Guid id, CancellationToken cancellationToken)
+        => Ok(await sender.Send(new PublishRecipeCommand(id), cancellationToken));
+
+    /// <summary>Видалити (м'яко).</summary>
+    [HttpDelete("{id:guid}")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
+    {
+        await sender.Send(new DeleteRecipeCommand(id), cancellationToken);
+        return NoContent();
+    }
+}

@@ -10,37 +10,39 @@ import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { mediaApi } from '../../api/media'
 import { getErrorMessage, getProblem } from '../../api/problem'
-import type { MediaResponse } from '../../api/types'
+import type { MediaRef, MediaResponse } from '../../api/types'
+import { IMAGE_ACCEPT, validateImage } from './imageRules'
 
-const MAX_BYTES = 10 * 1024 * 1024
-const ACCEPT = ['image/jpeg', 'image/png', 'image/webp']
 
 interface ImageUploadProps {
-  value: MediaResponse | null
+  /** Збережене фото: повна відповідь upload або посилання з рецепта (без розміру файлу) */
+  value: MediaRef | MediaResponse | null
   onChange: (value: MediaResponse | null) => void
   label?: string
+  /**
+   * true — «Видалити» видаляє файл на сервері (одразу).
+   * false — лише відв'язує від форми: у редакторі рецепта зміна застосується при збереженні.
+   */
+  deleteOnRemove?: boolean
+  /** Вужча зона для фото кроку */
+  compact?: boolean
 }
 
 /**
  * Завантаження одного зображення: клік або перетягування, прогрес, попередній перегляд, видалення.
  * Перевірка типу й розміру в браузері — лише для зручності; справжня перевірка за вмістом — на сервері.
  */
-export function ImageUpload({ value, onChange, label = 'Фото' }: ImageUploadProps) {
+export function ImageUpload({ value, onChange, label = 'Фото', deleteOnRemove = true, compact = false }: ImageUploadProps) {
+  const maxWidth = compact ? 240 : 360
   const inputRef = useRef<HTMLInputElement>(null)
   const [progress, setProgress] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [dragOver, setDragOver] = useState(false)
 
   const upload = async (file: File) => {
-    setError(null)
-    if (!ACCEPT.includes(file.type)) {
-      setError('Оберіть зображення JPEG, PNG або WebP.')
-      return
-    }
-    if (file.size > MAX_BYTES) {
-      setError('Файл більший за 10 МБ.')
-      return
-    }
+    const invalid = validateImage(file)
+    setError(invalid)
+    if (invalid) return
 
     setProgress(0)
     try {
@@ -55,6 +57,10 @@ export function ImageUpload({ value, onChange, label = 'Фото' }: ImageUpload
   const remove = async () => {
     if (!value) return
     setError(null)
+    if (!deleteOnRemove) {
+      onChange(null)
+      return
+    }
     try {
       await mediaApi.remove(value.id)
       onChange(null)
@@ -72,10 +78,10 @@ export function ImageUpload({ value, onChange, label = 'Фото' }: ImageUpload
 
   return (
     <Stack spacing={1}>
-      <Typography variant="subtitle2">{label}</Typography>
+      {label && <Typography variant="subtitle2">{label}</Typography>}
 
       {value ? (
-        <Box sx={{ position: 'relative', width: '100%', maxWidth: 360 }}>
+        <Box sx={{ position: 'relative', width: '100%', maxWidth }}>
           {/* width/height від сервера: місце під фото зарезервоване ще до завантаження */}
           <Box
             component="img"
@@ -95,9 +101,11 @@ export function ImageUpload({ value, onChange, label = 'Фото' }: ImageUpload
               <DeleteOutlined fontSize="small" />
             </IconButton>
           </Tooltip>
-          <Typography variant="caption" color="text.secondary">
-            {value.width}×{value.height} px · {(value.size / 1024).toFixed(0)} КБ · WebP
-          </Typography>
+          {'size' in value && (
+            <Typography variant="caption" color="text.secondary">
+              {value.width}×{value.height} px · {(value.size / 1024).toFixed(0)} КБ · WebP
+            </Typography>
+          )}
         </Box>
       ) : (
         <Box
@@ -115,8 +123,8 @@ export function ImageUpload({ value, onChange, label = 'Фото' }: ImageUpload
           onDragLeave={() => setDragOver(false)}
           onDrop={onDrop}
           sx={{
-            maxWidth: 360,
-            p: 3,
+            maxWidth,
+            p: compact ? 2 : 3,
             border: 1,
             borderStyle: 'dashed',
             borderColor: dragOver ? 'primary.main' : 'divider',
@@ -136,7 +144,7 @@ export function ImageUpload({ value, onChange, label = 'Фото' }: ImageUpload
       <input
         ref={inputRef}
         type="file"
-        accept={ACCEPT.join(',')}
+        accept={IMAGE_ACCEPT.join(',')}
         hidden
         onChange={(e) => {
           const file = e.target.files?.[0]

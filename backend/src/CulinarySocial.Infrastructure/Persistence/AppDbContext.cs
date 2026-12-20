@@ -3,6 +3,7 @@ using CulinarySocial.Application.Common.Interfaces;
 using CulinarySocial.Domain.Common;
 using CulinarySocial.Domain.Dictionaries;
 using CulinarySocial.Domain.Media;
+using CulinarySocial.Domain.Recipes;
 using CulinarySocial.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 
@@ -28,6 +29,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     // Медіа
     public DbSet<MediaFile> MediaFiles => Set<MediaFile>();
 
+    // Рецепти
+    public DbSet<Recipe> Recipes => Set<Recipe>();
+    public DbSet<RecipeIngredient> RecipeIngredients => Set<RecipeIngredient>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // Розширення PostgreSQL для нечіткого пошуку (автодоповнення, пошук з одруківками)
@@ -35,7 +40,21 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
         // Конфігурації сутностей — окремі класи IEntityTypeConfiguration<T> у Configurations/
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+        ApplyDomainGeneratedKeys(modelBuilder);
         ApplySoftDeleteFilters(modelBuilder);
+    }
+
+    /// <summary>
+    /// Id усіх сутностей Entity генерує домен (Guid v7), а не БД. Без ValueGeneratedNever EF вважав би
+    /// новий дочірній рядок (крок, інгредієнт) з уже заповненим Id наявним і робив би UPDATE замість INSERT.
+    /// </summary>
+    private static void ApplyDomainGeneratedKeys(ModelBuilder modelBuilder)
+    {
+        foreach (var entityType in modelBuilder.Model.GetEntityTypes()
+                     .Where(t => typeof(Entity).IsAssignableFrom(t.ClrType)))
+        {
+            modelBuilder.Entity(entityType.ClrType).Property(nameof(Entity.Id)).ValueGeneratedNever();
+        }
     }
 
     /// <summary>Для кожної сутності ISoftDeletable додає фільтр «DeletedAt IS NULL».</summary>

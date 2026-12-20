@@ -5,8 +5,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CulinarySocial.Application.Features.Dictionaries.Ingredients;
 
-/// <summary>Автодоповнення інгредієнтів для редактора рецепта і пошуку за залишками.</summary>
-public sealed record SearchIngredientsQuery(string? Q, int Limit = SearchIngredientsQuery.DefaultLimit)
+/// <summary>
+/// Автодоповнення інгредієнтів для редактора рецепта і пошуку за залишками.
+/// З Ids — повертає саме ці інгредієнти: каталог показує назви фільтрів «містить / не містить» з URL.
+/// </summary>
+public sealed record SearchIngredientsQuery(
+    string? Q, int Limit = SearchIngredientsQuery.DefaultLimit, IReadOnlyList<Guid>? Ids = null)
     : IRequest<IReadOnlyList<IngredientDto>>
 {
     public const int DefaultLimit = 10;
@@ -32,7 +36,14 @@ internal sealed class SearchIngredientsQueryHandler(
             i.Status == IngredientStatus.Approved
             || (i.Status == IngredientStatus.Pending && userId != null && i.SuggestedByUserId == userId));
 
-        if (q.Length == 0)
+        if (request.Ids is { Count: > 0 })
+        {
+            var ids = request.Ids.Distinct().Take(SearchIngredientsQuery.MaxLimit).ToList();
+            query = query.Where(i => ids.Contains(i.Id)).OrderBy(i => i.Name);
+            limit = ids.Count;
+            q = string.Empty;
+        }
+        else if (q.Length == 0)
         {
             query = query.OrderBy(i => i.Name);
         }

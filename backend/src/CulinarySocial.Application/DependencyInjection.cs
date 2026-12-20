@@ -2,6 +2,7 @@ using System.Globalization;
 using CulinarySocial.Application.Common.Behaviors;
 using CulinarySocial.Application.Features.Auth.Common;
 using CulinarySocial.Application.Features.Auth.Google;
+using CulinarySocial.Application.Features.Recipes.Common;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -37,6 +38,12 @@ public static class DependencyInjection
         services.AddScoped<AuthSessionIssuer>();
         services.AddScoped<EmailConfirmationService>();
         services.AddScoped<UserNameGenerator>();
+
+        // Рецепти
+        services.AddScoped<RecipeSlugGenerator>();
+        services.AddScoped<RecipeContentWriter>();
+        services.AddScoped<RecipeEditorReader>();
+        services.AddScoped<RecipeCardLoader>();
 
         return services;
     }

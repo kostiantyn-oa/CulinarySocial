@@ -29,13 +29,24 @@ interface IngredientAutocompleteProps {
   label?: string
   error?: boolean
   helperText?: string
+  /** Пункт «Запропонувати новий» (у фільтрах каталогу не потрібен) */
+  allowSuggest?: boolean
+  size?: 'small' | 'medium'
 }
 
 /**
  * Автодоповнення інгредієнтів: пошук на сервері (назва + синоніми) з паузою 250 мс.
  * Якщо інгредієнта немає — авторизований користувач може запропонувати новий (піде на модерацію).
  */
-export function IngredientAutocomplete({ value, onChange, label = 'Інгредієнт', error, helperText }: IngredientAutocompleteProps) {
+export function IngredientAutocomplete({
+  value,
+  onChange,
+  label = 'Інгредієнт',
+  error,
+  helperText,
+  allowSuggest = true,
+  size = 'medium',
+}: IngredientAutocompleteProps) {
   const { user } = useAuth()
   const notify = useNotify()
   const [input, setInput] = useState('')
@@ -52,7 +63,7 @@ export function IngredientAutocomplete({ value, onChange, label = 'Інгред�
 
   const hasExactMatch = data.some((i) => i.name.toLowerCase() === q.toLowerCase())
   const options: Option[] =
-    user && q.length >= 2 && !hasExactMatch && !isFetching ? [...data, { kind: 'suggest', name: q }] : data
+    allowSuggest && user && q.length >= 2 && !hasExactMatch && !isFetching ? [...data, { kind: 'suggest', name: q }] : data
 
   const suggest = async (name: string) => {
     setSuggesting(true)
@@ -110,6 +121,7 @@ export function IngredientAutocomplete({ value, onChange, label = 'Інгред�
           </Box>
         )
       }}
+      size={size}
       renderInput={(params) => (
         <TextField
           {...params}

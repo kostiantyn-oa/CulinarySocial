@@ -10,6 +10,8 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react()],
     build: {
+      // Єдиний великий chunk — TinyMCE (~500 КБ gzip): вантажиться лише в редакторі, коли відкрито секцію «Тексти»
+      chunkSizeWarningLimit: 2000,
       rolldownOptions: {
         output: {
           // Бібліотеки окремими chunk-ами: кешуються браузером між релізами

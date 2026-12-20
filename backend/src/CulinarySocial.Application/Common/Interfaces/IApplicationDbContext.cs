@@ -1,5 +1,6 @@
 using CulinarySocial.Domain.Dictionaries;
 using CulinarySocial.Domain.Media;
+using CulinarySocial.Domain.Recipes;
 using CulinarySocial.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 
@@ -25,6 +26,9 @@ public interface IApplicationDbContext
     DbSet<Tag> Tags { get; }
 
     DbSet<MediaFile> MediaFiles { get; }
+
+    DbSet<Recipe> Recipes { get; }
+    DbSet<RecipeIngredient> RecipeIngredients { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
