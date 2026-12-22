@@ -93,7 +93,7 @@ export default function ShoppingListPage() {
       {isError && <Alert severity="error">{getErrorMessage(error)}</Alert>}
 
       {data && data.sources.length > 0 && (
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           Складено з:{' '}
           {data.sources.map((s, index) => (
             <span key={s.recipeId}>
@@ -109,7 +109,7 @@ export default function ShoppingListPage() {
 
       {data && items.length === 0 && (
         <Stack spacing={2} sx={{ alignItems: 'center', textAlign: 'center', py: 4 }}>
-          <Typography color="text.secondary">
+          <Typography color="textSecondary">
             Список порожній. Натисніть «До списку покупок» на сторінці рецепта — інгредієнти додадуться самі, а однакові підсумуються.
           </Typography>
           <Button variant="contained" component={RouterLink} to="/recipes">
@@ -156,7 +156,7 @@ export default function ShoppingListPage() {
                   </Box>
                   <Box component="span" sx={{ whiteSpace: 'nowrap', fontWeight: 600 }}>
                     {item.amount === null ? (
-                      <Typography component="span" variant="body2" color="text.secondary">
+                      <Typography component="span" variant="body2" color="textSecondary">
                         {quantityLabel(item)}
                       </Typography>
                     ) : (

@@ -72,7 +72,7 @@ export function InfiniteRecipeGrid({ queryKey, fetchPage, empty, showDate = fals
               recipe={recipe}
               badge={
                 showDate && recipe.publishedAt ? (
-                  <Typography variant="body2" color="text.secondary">
+                  <Typography variant="body2" color="textSecondary">
                     {formatDate(recipe.publishedAt)}
                   </Typography>
                 ) : undefined

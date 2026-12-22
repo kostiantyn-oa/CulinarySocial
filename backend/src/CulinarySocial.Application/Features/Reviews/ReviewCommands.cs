@@ -39,6 +39,17 @@ internal static class ReviewRules
         }
     }
 
+    /// <summary>До відгуку можна прикріпити лише власну версію цього самого рецепта.</summary>
+    public static async Task EnsureOwnAdaptationAsync(
+        IApplicationDbContext db, Guid userId, Guid recipeId, Guid? adaptationId, CancellationToken cancellationToken)
+    {
+        if (adaptationId is not null
+            && !await db.RecipeAdaptations.AnyAsync(a => a.Id == adaptationId && a.UserId == userId && a.RecipeId == recipeId, cancellationToken))
+        {
+            throw new ValidationException([new ValidationFailure("AdaptationId", "Цієї версії рецепта вже немає. Оберіть іншу.")]);
+        }
+    }
+
     /// <summary>Відгук на видимий рецепт (опублікований, автор активний), інакше 404.</summary>
     public static async Task<(Review Review, Guid RecipeAuthorId)> LoadAsync(IApplicationDbContext db, Guid reviewId, CancellationToken cancellationToken)
     {
@@ -52,7 +63,7 @@ internal static class ReviewRules
 // ---------- Створити ----------
 
 /// <summary>POST /api/recipes/{id}/reviews</summary>
-public sealed record CreateReviewCommand(Guid RecipeId, int Rating, string Text, IReadOnlyList<Guid> PhotoIds) : IRequest<ReviewDto>;
+public sealed record CreateReviewCommand(Guid RecipeId, int Rating, string Text, IReadOnlyList<Guid> PhotoIds, Guid? AdaptationId = null) : IRequest<ReviewDto>;
 
 public sealed class CreateReviewCommandValidator : AbstractValidator<CreateReviewCommand>
 {
@@ -83,8 +94,10 @@ internal sealed class CreateReviewCommandHandler(
             throw new ConflictException("Ви вже залишили відгук на цей рецепт — його можна відредагувати.");
         }
         await ReviewRules.EnsureOwnPhotosAsync(db, me, request.PhotoIds, cancellationToken);
+        await ReviewRules.EnsureOwnAdaptationAsync(db, me, recipeId, request.AdaptationId, cancellationToken);
 
         var review = Review.Create(recipeId, me, request.Rating, request.Text, request.PhotoIds);
+        review.AttachAdaptation(request.AdaptationId);
         db.Reviews.Add(review);
         await db.SaveChangesAsync(cancellationToken);
         await counters.RefreshRatingAsync(recipeId, cancellationToken);
@@ -97,7 +110,7 @@ internal sealed class CreateReviewCommandHandler(
 // ---------- Редагувати ----------
 
 /// <summary>PUT /api/reviews/{id} — лише власник відгуку.</summary>
-public sealed record UpdateReviewCommand(Guid ReviewId, int Rating, string Text, IReadOnlyList<Guid> PhotoIds) : IRequest<ReviewDto>;
+public sealed record UpdateReviewCommand(Guid ReviewId, int Rating, string Text, IReadOnlyList<Guid> PhotoIds, Guid? AdaptationId = null) : IRequest<ReviewDto>;
 
 public sealed class UpdateReviewCommandValidator : AbstractValidator<UpdateReviewCommand>
 {
@@ -123,8 +136,10 @@ internal sealed class UpdateReviewCommandHandler(
         }
         await ReviewRules.EnsureCanWriteAsync(db, me, cancellationToken);
         await ReviewRules.EnsureOwnPhotosAsync(db, me, request.PhotoIds, cancellationToken);
+        await ReviewRules.EnsureOwnAdaptationAsync(db, me, review.RecipeId, request.AdaptationId, cancellationToken);
 
         review.Edit(request.Rating, request.Text, request.PhotoIds);
+        review.AttachAdaptation(request.AdaptationId);
         await db.SaveChangesAsync(cancellationToken);
         await counters.RefreshRatingAsync(review.RecipeId, cancellationToken);
 

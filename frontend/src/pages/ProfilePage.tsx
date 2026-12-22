@@ -146,7 +146,7 @@ function ProfileHeader({ profile, onOpenTab }: { profile: PublicProfileDto; onOp
               <Typography component="span" sx={{ fontWeight: 700, mr: 0.5 }}>
                 {c.value}
               </Typography>
-              <Typography component="span" color="text.secondary">
+              <Typography component="span" color="textSecondary">
                 {c.label}
               </Typography>
             </Box>
@@ -171,7 +171,7 @@ function ProfileRecipes({ profile }: { profile: PublicProfileDto }) {
   if (data.items.length === 0) {
     return (
       <Stack spacing={2} sx={{ alignItems: 'flex-start' }}>
-        <Typography color="text.secondary">{profile.isMe ? 'Ви ще не опублікували жодного рецепта.' : 'Опублікованих рецептів поки немає.'}</Typography>
+        <Typography color="textSecondary">{profile.isMe ? 'Ви ще не опублікували жодного рецепта.' : 'Опублікованих рецептів поки немає.'}</Typography>
         {profile.isMe && (
           <Button variant="outlined" component={RouterLink} to="/recipes/new">
             Створити рецепт

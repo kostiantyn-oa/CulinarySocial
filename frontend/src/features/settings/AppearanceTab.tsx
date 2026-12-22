@@ -47,7 +47,7 @@ export function AppearanceTab() {
         </RadioGroup>
       </Box>
 
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         Вибір зберігається у вашому профілі — на іншому пристрої після входу сайт виглядатиме так само.
       </Typography>
     </Stack>

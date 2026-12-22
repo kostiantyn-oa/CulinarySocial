@@ -1,3 +1,5 @@
+using CulinarySocial.Application.Common.Media;
+
 namespace CulinarySocial.Application.Common.Interfaces;
 
 public sealed record ProcessedImage(byte[] Content, string ContentType, int Width, int Height);
@@ -9,5 +11,6 @@ public sealed record ProcessedImage(byte[] Content, string ContentType, int Widt
 /// </summary>
 public interface IImageProcessor
 {
-    ProcessedImage Process(byte[] content);
+    /// <param name="maxDimension">Довша сторона після зменшення</param>
+    ProcessedImage Process(byte[] content, int maxDimension = MediaConstraints.MaxDimension);
 }

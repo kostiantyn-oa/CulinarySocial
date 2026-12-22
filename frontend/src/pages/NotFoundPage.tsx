@@ -14,7 +14,7 @@ export default function NotFoundPage() {
       <Typography variant="h5" component="h1" gutterBottom>
         Сторінку не знайдено
       </Typography>
-      <Typography color="text.secondary" sx={{ mb: 3 }}>
+      <Typography color="textSecondary" sx={{ mb: 3 }}>
         Можливо, рецепт видалено або посилання містить помилку.
       </Typography>
       <Button variant="contained" component={RouterLink} to="/">

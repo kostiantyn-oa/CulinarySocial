@@ -16,7 +16,7 @@ export function TopAuthors({ authors }: { authors: TopAuthorDto[] }) {
       <Typography variant="h5" component="h2">
         Топ авторів
       </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+      <Typography variant="body2" color="textSecondary" sx={{ mb: 1.5 }}>
         За лайками й відгуками на їхніх рецептах за останні 30 днів
       </Typography>
       <Grid container spacing={2}>
@@ -27,7 +27,7 @@ export function TopAuthors({ authors }: { authors: TopAuthorDto[] }) {
                 <UserAvatar user={author} />
                 <Box sx={{ flexGrow: 1, minWidth: 120 }}>
                   <UserName user={author} />
-                  <Typography variant="body2" color="text.secondary">
+                  <Typography variant="body2" color="textSecondary">
                     {likesCount} {plural(likesCount, ['лайк', 'лайки', 'лайків'])} · {reviewsCount} {plural(reviewsCount, ['відгук', 'відгуки', 'відгуків'])}
                   </Typography>
                 </Box>

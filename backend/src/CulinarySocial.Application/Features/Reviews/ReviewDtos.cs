@@ -3,7 +3,8 @@ using CulinarySocial.Application.Features.Recipes.Common;
 namespace CulinarySocial.Application.Features.Reviews;
 
 /// <param name="Author">null — акаунт видалено: показуємо «Видалений користувач» без посилання</param>
-/// <param name="IsAdapted">Готували адаптовану версію (етап 7) — позначка «Адаптовано»</param>
+/// <param name="AdaptationTitle">Готували «Мою версію» — позначка «Адаптовано: без горіхів». Сама версія приватна</param>
+/// <param name="AdaptationId">Лише для власника відгуку — для форми редагування</param>
 public sealed record ReviewDto(
     Guid Id,
     Guid RecipeId,
@@ -12,7 +13,8 @@ public sealed record ReviewDto(
     string Text,
     IReadOnlyList<MediaRefDto> Photos,
     bool IsAuthorsChoice,
-    bool IsAdapted,
+    string? AdaptationTitle,
+    Guid? AdaptationId,
     string? AuthorReply,
     DateTimeOffset? AuthorReplyAt,
     DateTimeOffset CreatedAt,

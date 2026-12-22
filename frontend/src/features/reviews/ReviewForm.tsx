@@ -6,16 +6,20 @@ import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import FormHelperText from '@mui/material/FormHelperText'
 import IconButton from '@mui/material/IconButton'
+import MenuItem from '@mui/material/MenuItem'
 import LinearProgress from '@mui/material/LinearProgress'
 import Rating from '@mui/material/Rating'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
+import { useQuery } from '@tanstack/react-query'
+import { adaptationsApi } from '../../api/adaptations'
 import { mediaApi } from '../../api/media'
 import { getErrorMessage, getProblem } from '../../api/problem'
 import { reviewsApi } from '../../api/reviews'
 import type { MediaRef, ReviewDto } from '../../api/types'
 import { plural } from '../../lib/plural'
+import { adaptationKeys } from '../adaptations/adaptationKeys'
 import { IMAGE_ACCEPT, validateImage } from '../media/imageRules'
 import { MAX_REVIEW_PHOTOS, RATING_HINTS, REVIEW_TEXT_MAX } from './reviewLabels'
 
@@ -27,14 +31,16 @@ interface ReviewFormProps {
   onCancel?: () => void
 }
 
-type FieldErrors = Partial<Record<'rating' | 'text' | 'photoIds', string>>
+type FieldErrors = Partial<Record<'rating' | 'text' | 'photoIds' | 'adaptationId', string>>
 
-/** Відгук = оцінка + текст + до 5 фото (фото — необов'язкові). */
+/** Відгук = оцінка + текст + до 5 фото (необов'язкові) + «Моя версія», якщо готували за нею. */
 export function ReviewForm({ recipeId, review, onSaved, onCancel }: ReviewFormProps) {
   const [rating, setRating] = useState<number | null>(review?.rating ?? null)
   const [hover, setHover] = useState(-1)
   const [text, setText] = useState(review?.text ?? '')
   const [photos, setPhotos] = useState<MediaRef[]>(review?.photos ?? [])
+  const [adaptationId, setAdaptationId] = useState(review?.adaptationId ?? '')
+  const versions = useQuery({ queryKey: adaptationKeys.mine(recipeId), queryFn: () => adaptationsApi.mine(recipeId) }).data ?? []
   const [uploading, setUploading] = useState<{ done: number; total: number } | null>(null)
   const [uploadErrors, setUploadErrors] = useState<string[]>([])
   const [errors, setErrors] = useState<FieldErrors>({})
@@ -79,7 +85,7 @@ export function ReviewForm({ recipeId, review, onSaved, onCancel }: ReviewFormPr
 
     setSaving(true)
     try {
-      const body = { rating, text: text.trim(), photoIds: photos.map((p) => p.id) }
+      const body = { rating, text: text.trim(), photoIds: photos.map((p) => p.id), adaptationId: adaptationId || null }
       const saved = review ? await reviewsApi.update(review.id, body) : await reviewsApi.create(recipeId, body)
       onSaved(saved)
     } catch (e) {
@@ -88,9 +94,10 @@ export function ReviewForm({ recipeId, review, onSaved, onCancel }: ReviewFormPr
         rating: fieldErrors?.rating?.[0],
         text: fieldErrors?.text?.[0],
         photoIds: fieldErrors?.photoIds?.[0],
+        adaptationId: fieldErrors?.adaptationId?.[0],
       }
       setErrors(mapped)
-      if (!mapped.rating && !mapped.text && !mapped.photoIds) setFormError(getErrorMessage(e))
+      if (Object.values(mapped).every((m) => !m)) setFormError(getErrorMessage(e))
     } finally {
       setSaving(false)
     }
@@ -114,7 +121,7 @@ export function ReviewForm({ recipeId, review, onSaved, onCancel }: ReviewFormPr
             }}
             onChangeActive={(_, value) => setHover(value)}
           />
-          {hint && <Typography color="text.secondary">{hint}</Typography>}
+          {hint && <Typography color="textSecondary">{hint}</Typography>}
         </Stack>
         {errors.rating && <FormHelperText error>{errors.rating}</FormHelperText>}
       </div>
@@ -133,6 +140,28 @@ export function ReviewForm({ recipeId, review, onSaved, onCancel }: ReviewFormPr
         helperText={errors.text ?? `${text.length} / ${REVIEW_TEXT_MAX}`}
         slotProps={{ htmlInput: { maxLength: REVIEW_TEXT_MAX } }}
       />
+
+      {versions.length > 0 && (
+        <TextField
+          select
+          label="За чим готували"
+          value={versions.some((v) => v.id === adaptationId) ? adaptationId : ''}
+          onChange={(e) => {
+            setAdaptationId(e.target.value)
+            setErrors((current) => ({ ...current, adaptationId: undefined }))
+          }}
+          error={Boolean(errors.adaptationId)}
+          helperText={errors.adaptationId ?? (adaptationId ? 'Назву версії побачать усі: «Адаптовано: …». Сама версія лишиться приватною.' : undefined)}
+          slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
+        >
+          <MenuItem value="">За оригінальним рецептом</MenuItem>
+          {versions.map((v) => (
+            <MenuItem key={v.id} value={v.id}>
+              Моя версія: {v.title}
+            </MenuItem>
+          ))}
+        </TextField>
+      )}
 
       {photos.length > 0 && (
         <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>

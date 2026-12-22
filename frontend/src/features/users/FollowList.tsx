@@ -28,7 +28,7 @@ export function FollowList({ userName, direction }: { userName: string; directio
   if (isPending) return <CircularProgress aria-label="Завантаження" />
   if (isError) return <Alert severity="error">{getErrorMessage(error)}</Alert>
   if (data.items.length === 0) {
-    return <Typography color="text.secondary">{direction === 'followers' ? 'Ще немає підписників.' : 'Ще ні на кого не підписаний.'}</Typography>
+    return <Typography color="textSecondary">{direction === 'followers' ? 'Ще немає підписників.' : 'Ще ні на кого не підписаний.'}</Typography>
   }
 
   const pages = Math.ceil(data.totalCount / PAGE_SIZE)
@@ -47,7 +47,7 @@ export function FollowList({ userName, direction }: { userName: string; directio
               </Link>
               {person.isVerified && <VerifiedOutlined sx={{ fontSize: 16 }} color="primary" aria-label="Верифікований кухар" />}
             </Stack>
-            <Typography variant="body2" color="text.secondary" noWrap>
+            <Typography variant="body2" color="textSecondary" noWrap>
               @{person.userName}
             </Typography>
           </Box>

@@ -34,7 +34,7 @@ export function CommentItem({ comment, canModerate, onReply, requireUser, onChan
 
   if (comment.isDeleted) {
     return (
-      <Typography color="text.secondary" sx={{ fontStyle: 'italic', py: 1 }}>
+      <Typography color="textSecondary" sx={{ fontStyle: 'italic', py: 1 }}>
         Коментар видалено
       </Typography>
     )
@@ -61,7 +61,7 @@ export function CommentItem({ comment, canModerate, onReply, requireUser, onChan
         <Stack direction="row" useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 1 }}>
           <UserName user={comment.author} />
           {comment.isByContentAuthor && <Chip size="small" color="primary" label="Автор" />}
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             {formatDateTime(comment.createdAt)}
             {comment.isEdited && ' · змінено'}
           </Typography>

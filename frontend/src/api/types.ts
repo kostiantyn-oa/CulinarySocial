@@ -407,8 +407,10 @@ export interface ReviewDto {
   text: string
   photos: MediaRef[]
   isAuthorsChoice: boolean
-  /** Готували адаптовану версію (етап 7) */
-  isAdapted: boolean
+  /** Готували «Мою версію» — позначка «Адаптовано: без горіхів» */
+  adaptationTitle: string | null
+  /** Лише для власника відгуку */
+  adaptationId: string | null
   authorReply: string | null
   authorReplyAt: string | null
   createdAt: string
@@ -460,6 +462,7 @@ export interface ReviewRequest {
   rating: number
   text: string
   photoIds: string[]
+  adaptationId: string | null
 }
 
 export interface ReviewsParams {
@@ -582,4 +585,193 @@ export interface ShoppingListDto {
   /** category null — власні пункти й інгредієнти без категорії */
   groups: { category: string | null; items: ShoppingListItemDto[] }[]
   sources: { recipeId: string; slug: string; title: string; servings: number }[]
+}
+
+// ---------- Пошук за залишками ----------
+
+export interface LeftoversRecipeDto {
+  recipe: RecipeCardDto
+  matchedCount: number
+  requiredCount: number
+  /** Назви продуктів, яких бракує */
+  missing: string[]
+}
+
+export interface LeftoversResultDto {
+  haveAll: LeftoversRecipeDto[]
+  missingFew: LeftoversRecipeDto[]
+}
+
+// ---------- Culinary Assistant ----------
+
+export type SubstituteReason = 'Allergy' | 'NotAvailable' | 'Dislike'
+export type AdaptationDiet = 'Vegan' | 'Vegetarian' | 'GlutenFree' | 'LactoseFree' | 'Lenten' | 'Lighter' | 'MyProfile'
+
+export interface AssistantQuotaDto {
+  limit: number
+  remaining: number
+  resetsAt: string
+  /** false — помічника вимкнено або вичерпано ліміт сайту */
+  isAvailable: boolean
+  isMock: boolean
+}
+
+export interface AssistantMeta {
+  /** Для оцінки «корисно / некорисно» */
+  requestId: string
+  fromCache: boolean
+  isMock: boolean
+  remaining: number
+}
+
+export interface ReplacementDto {
+  name: string
+  /** null — продукту немає в довіднику, його алергени невідомі */
+  ingredientId: string | null
+  /** На всі порції оригінального рецепта; null — «за смаком» */
+  amount: number | null
+  unit: UnitRefDto | null
+  effect: string
+  allergenSlugs: string[]
+  violatesDiet: boolean
+}
+
+export interface SubstituteResultDto {
+  meta: AssistantMeta
+  recipeIngredientId: string
+  originalName: string
+  servings: number
+  options: ReplacementDto[]
+  /** Скільки пропозицій ШІ відкинув код */
+  rejectedCount: number
+}
+
+export interface DietAdaptResultDto {
+  /** null — рецепт уже підходить, ШІ не знадобився */
+  meta: AssistantMeta | null
+  diet: AdaptationDiet
+  alreadySuitable: boolean
+  servings: number
+  items: { recipeIngredientId: string; originalName: string; replacement: ReplacementDto | null }[]
+  notes: string | null
+}
+
+export interface ScalingTipsResultDto {
+  meta: AssistantMeta
+  baseServings: number
+  servings: number
+  tips: string[]
+}
+
+// ---------- «Мої версії» рецептів ----------
+
+export interface OriginalRecipeDto {
+  id: string
+  slug: string
+  title: string
+  cover: MediaRef | null
+  author: AuthorSummaryDto
+  servings: number
+}
+
+export interface AdaptationSummaryDto {
+  id: string
+  title: string
+  servings: number
+  replacementsCount: number
+  /** Автор оновив рецепт після збереження версії */
+  isOutdated: boolean
+  createdAt: string
+  /** null — оригінал видалено або приховано */
+  recipe: OriginalRecipeDto | null
+}
+
+export interface AdaptedIngredientViewDto {
+  id: string
+  name: string
+  amount: number | null
+  unit: UnitRefDto | null
+  exactAmount: number | null
+  note: string | null
+  isOptional: boolean
+  allergenSlugs: string[]
+  /** Не null — рядок замінено: що було в оригіналі */
+  original: { name: string; amount: number | null; unit: UnitRefDto | null } | null
+  comment: string | null
+}
+
+export interface SavedReplacementDto {
+  /** null — автор прибрав інгредієнт з оригіналу */
+  recipeIngredientId: string | null
+  ingredientId: string
+  name: string
+  /** На baseServings порцій */
+  amount: number | null
+  unit: UnitRefDto | null
+  comment: string | null
+}
+
+export interface AdaptationDetailDto {
+  id: string
+  title: string
+  notes: string | null
+  servings: number
+  baseServings: number
+  isOutdated: boolean
+  createdAt: string
+  recipe: OriginalRecipeDto | null
+  groups: { id: string; title: string | null; ingredients: AdaptedIngredientViewDto[] }[]
+  steps: RecipeDetailDto['steps']
+  labels: Pick<RecipeDetailDto, 'isVegan' | 'isVegetarian' | 'isGlutenFree' | 'isLactoseFree' | 'allergenSlugs'> | null
+  replacements: SavedReplacementDto[]
+}
+
+export interface ReplacementInput {
+  recipeIngredientId: string
+  ingredientId: string
+  amount: number | null
+  unitId: string | null
+  comment: string | null
+}
+
+export interface AdaptationRequest {
+  title: string
+  servings: number
+  notes: string | null
+  replacements: ReplacementInput[]
+  /** Лише для зміни: прибрати позначку «Оригінальний рецепт змінено» */
+  acceptOriginal?: boolean
+}
+
+export interface ChatMessage {
+  isUser: boolean
+  text: string
+}
+
+export interface AskResultDto {
+  meta: AssistantMeta
+  answer: string
+}
+
+/** Фільтри каталогу, які ШІ побачив в описі; ids і коди вже перевірено за довідником */
+export interface DescriptionFiltersDto {
+  meta: AssistantMeta
+  q: string | null
+  category: string | null
+  cuisine: string | null
+  tag: string | null
+  difficulty: Difficulty | null
+  maxMinutes: number | null
+  diet: Diet[]
+  withoutAllergens: string[]
+  include: string[]
+  exclude: string[]
+  unknown: string[]
+}
+
+export interface RecognizedProductsDto {
+  /** null — ШІ не знадобився */
+  meta: AssistantMeta | null
+  products: { id: string; name: string }[]
+  unknown: string[]
 }

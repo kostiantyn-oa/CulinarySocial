@@ -80,7 +80,7 @@ export default function RegisterPage() {
       title="Реєстрація"
       subtitle="Публікуйте авторські рецепти, зберігайте улюблені та адаптуйте їх під себе з Culinary Assistant."
       footer={
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           Уже є акаунт?{' '}
           <Link component={RouterLink} to={loginLink}>
             Увійти

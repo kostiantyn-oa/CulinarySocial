@@ -1,5 +1,7 @@
 using System.Linq.Expressions;
 using CulinarySocial.Application.Common.Interfaces;
+using CulinarySocial.Domain.Adaptations;
+using CulinarySocial.Domain.Assistant;
 using CulinarySocial.Domain.Collections;
 using CulinarySocial.Domain.Comments;
 using CulinarySocial.Domain.Common;
@@ -31,6 +33,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<CollectionRecipe> CollectionRecipes => Set<CollectionRecipe>();
     public DbSet<ShoppingListItem> ShoppingListItems => Set<ShoppingListItem>();
     public DbSet<ShoppingListSource> ShoppingListSources => Set<ShoppingListSource>();
+    public DbSet<RecipeAdaptation> RecipeAdaptations => Set<RecipeAdaptation>();
+    public DbSet<AiRequestLog> AiRequestLogs => Set<AiRequestLog>();
+    public DbSet<AiResponseCache> AiResponseCaches => Set<AiResponseCache>();
+    public DbSet<AiFeedback> AiFeedbacks => Set<AiFeedback>();
 
     // Довідники
     public DbSet<Ingredient> Ingredients => Set<Ingredient>();

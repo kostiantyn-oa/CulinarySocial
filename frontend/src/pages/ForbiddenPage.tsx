@@ -14,7 +14,7 @@ export default function ForbiddenPage() {
       <Typography variant="h5" component="h1" gutterBottom>
         Доступ заборонено
       </Typography>
-      <Typography color="text.secondary" sx={{ mb: 3 }}>
+      <Typography color="textSecondary" sx={{ mb: 3 }}>
         Для цієї сторінки потрібна інша роль.
       </Typography>
       <Button variant="contained" component={RouterLink} to="/">

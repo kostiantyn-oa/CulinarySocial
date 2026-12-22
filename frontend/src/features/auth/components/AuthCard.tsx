@@ -24,7 +24,7 @@ export function AuthCard({ title, subtitle, children, footer }: AuthCardProps) {
             {title}
           </Typography>
           {subtitle && (
-            <Typography color="text.secondary" sx={{ mb: 3 }}>
+            <Typography color="textSecondary" sx={{ mb: 3 }}>
               {subtitle}
             </Typography>
           )}

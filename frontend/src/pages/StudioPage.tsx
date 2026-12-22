@@ -67,7 +67,7 @@ export default function StudioPage() {
           <Typography variant="h4" component="h1">
             Студія
           </Typography>
-          <Typography color="text.secondary">Мої рецепти</Typography>
+          <Typography color="textSecondary">Мої рецепти</Typography>
         </div>
         <Button variant="contained" startIcon={<AddOutlined />} component={RouterLink} to="/recipes/new">
           Новий рецепт
@@ -113,7 +113,7 @@ export default function StudioPage() {
                       <Button size="small" startIcon={<VisibilityOutlined />} component={RouterLink} to={`/recipes/${recipe.slug}`}>
                         {recipe.status === 'Published' ? 'Відкрити' : 'Перегляд'}
                       </Button>
-                      <Typography variant="caption" color="text.secondary" sx={{ ml: 'auto', pr: 1 }}>
+                      <Typography variant="caption" color="textSecondary" sx={{ ml: 'auto', pr: 1 }}>
                         {new Date(recipe.updatedAt).toLocaleDateString('uk-UA')}
                       </Typography>
                     </>
@@ -146,7 +146,7 @@ function EmptyState({ status }: { status: RecipeStatus | undefined }) {
 
   return (
     <Stack spacing={2} sx={{ alignItems: 'center', py: 6, textAlign: 'center' }}>
-      <Typography color="text.secondary">{text}</Typography>
+      <Typography color="textSecondary">{text}</Typography>
       {status !== 'Hidden' && (
         <Button variant="outlined" startIcon={<AddOutlined />} component={RouterLink} to="/recipes/new">
           Створити рецепт

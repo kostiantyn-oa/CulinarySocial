@@ -20,6 +20,7 @@ builder.Services.AddInfrastructure(connectionString);
 builder.Services.AddOptions<AppOptions>().Bind(builder.Configuration.GetSection(AppOptions.SectionName));
 builder.Services.AddOptions<GoogleOptions>().Bind(builder.Configuration.GetSection(GoogleOptions.SectionName));
 builder.AddFileStorageOptions();
+builder.AddAssistant(); // Culinary Assistant: OpenRouter або mock
 
 // Автентифікація (JWT) і політики ролей
 builder.AddJwtAuthentication();
@@ -39,7 +40,7 @@ builder.Services
 // Усі помилки — у форматі ProblemDetails (RFC 9457)
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
-builder.Services.AddHostedService<AccountCleanupService>(); // знеособлення акаунтів через 30 днів після видалення
+builder.Services.AddHostedService<AccountCleanupService>(); // акаунти через 30 днів після видалення, застарілий кеш ШІ
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>

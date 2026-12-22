@@ -17,6 +17,12 @@ internal sealed class ReviewReader(IApplicationDbContext db, ICurrentUser curren
 
         var authors = await LoadAuthorsAsync(reviews.Select(r => r.UserId).Distinct().ToList(), cancellationToken);
         var media = await loader.LoadMediaAsync(reviews.SelectMany(r => r.Photos).Select(p => p.MediaId).Distinct().ToList(), cancellationToken);
+        var adaptationIds = reviews.Select(r => r.AdaptationId).OfType<Guid>().Distinct().ToList();
+        var adaptations = adaptationIds.Count == 0
+            ? []
+            : await db.RecipeAdaptations.AsNoTracking().Where(a => adaptationIds.Contains(a.Id))
+                .Select(a => new { a.Id, a.Title })
+                .ToDictionaryAsync(a => a.Id, a => a.Title, cancellationToken);
         var me = currentUser.UserId;
 
         return reviews.Select(r => new ReviewDto(
@@ -27,7 +33,8 @@ internal sealed class ReviewReader(IApplicationDbContext db, ICurrentUser curren
             r.Text,
             r.Photos.OrderBy(p => p.Order).Select(p => media.GetValueOrDefault(p.MediaId)).OfType<MediaRefDto>().ToList(),
             r.IsAuthorsChoice,
-            r.AdaptationId.HasValue,
+            r.AdaptationId is { } adaptationId ? adaptations.GetValueOrDefault(adaptationId) : null,
+            me == r.UserId ? r.AdaptationId : null,
             r.AuthorReply,
             r.AuthorReplyAt,
             r.CreatedAt,

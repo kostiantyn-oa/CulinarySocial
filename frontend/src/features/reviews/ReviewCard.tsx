@@ -89,11 +89,13 @@ export function ReviewCard({ review, isRecipeAuthor = false, canModerate = false
             <UserName user={review.author} />
             {review.isMine && <Chip size="small" label="Ваш відгук" variant="outlined" />}
             {review.isAuthorsChoice && <Chip size="small" color="warning" icon={<EmojiEventsOutlined />} label="Вибір автора" />}
-            {review.isAdapted && <Chip size="small" color="success" variant="outlined" label="Адаптовано" />}
+            {review.adaptationTitle && (
+              <Chip size="small" color="success" variant="outlined" label={`Адаптовано: ${review.adaptationTitle}`} sx={{ maxWidth: '100%' }} />
+            )}
           </Stack>
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: 0.25 }}>
             <Rating value={review.rating} readOnly size="small" aria-label={`Оцінка ${review.rating} з 5`} />
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
               {formatDate(review.createdAt)}
             </Typography>
           </Stack>

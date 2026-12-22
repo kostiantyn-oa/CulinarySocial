@@ -40,7 +40,7 @@ export function EditorSidebar({ server, state, dirty, publishing, onSave, onPubl
         <Stack spacing={2}>
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
             <Chip label={STATUS_LABELS[status]} color={status === 'Published' ? 'primary' : 'default'} variant={status === 'Published' ? 'filled' : 'outlined'} />
-            {server && status !== 'Draft' && <Typography variant="body2" color="text.secondary">версія {server.version}</Typography>}
+            {server && status !== 'Draft' && <Typography variant="body2" color="textSecondary">версія {server.version}</Typography>}
           </Stack>
 
           <SaveStatus state={state} dirty={dirty} isDraft={status === 'Draft'} hasServer={server !== null} />
@@ -97,7 +97,7 @@ export function EditorSidebar({ server, state, dirty, publishing, onSave, onPubl
                     <Chip key={a} size="small" label={allergenName(a)} color="warning" variant="outlined" />
                   ))}
                 </Stack>
-                <Typography variant="caption" color="text.secondary">
+                <Typography variant="caption" color="textSecondary">
                   Оновлюються після збереження.
                 </Typography>
               </div>
@@ -136,7 +136,7 @@ function SaveStatus({ state, dirty, isDraft, hasServer }: { state: SaveState; di
   }
   if (dirty) {
     return (
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         {isDraft
           ? hasServer
             ? 'Є незбережені зміни — автозбереження кожні 30 с.'

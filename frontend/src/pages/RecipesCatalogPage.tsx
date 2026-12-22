@@ -132,7 +132,7 @@ export default function RecipesCatalogPage() {
             <ActiveFilters filters={filters} onChange={(patch) => update(patch)} />
 
             {data && (
-              <Typography variant="body2" color="text.secondary" aria-live="polite">
+              <Typography variant="body2" color="textSecondary" aria-live="polite">
                 {data.totalCount === 0 ? 'Нічого не знайдено' : `Знайдено ${data.totalCount} ${recipesWord(data.totalCount)}`}
               </Typography>
             )}
@@ -145,7 +145,7 @@ export default function RecipesCatalogPage() {
               <Alert severity="error">{getErrorMessage(error)}</Alert>
             ) : data.items.length === 0 ? (
               <Stack spacing={2} sx={{ alignItems: 'center', py: 6, textAlign: 'center' }}>
-                <Typography color="text.secondary">
+                <Typography color="textSecondary">
                   Спробуйте інший запит або приберіть частину фільтрів.
                 </Typography>
                 {(activeCount > 0 || filters.q) && (

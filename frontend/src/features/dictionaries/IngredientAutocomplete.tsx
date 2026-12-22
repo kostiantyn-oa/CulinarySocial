@@ -90,7 +90,9 @@ export function IngredientAutocomplete({
       loading={isFetching || suggesting}
       filterOptions={(x) => x} // фільтрує сервер
       inputValue={input}
-      onInputChange={(_, newInput) => setInput(newInput)}
+      // Після вибору поле порожніє (додавання в список, де value завжди null). Якщо ж value стало
+      // обраним інгредієнтом, MUI сам підставить його назву наступним викликом із reason 'reset'
+      onInputChange={(_, newInput, reason) => setInput(reason === 'selectOption' ? '' : newInput)}
       onChange={(_, option) => {
         if (option && isSuggest(option)) void suggest(option.name)
         else onChange(option)
@@ -113,7 +115,7 @@ export function IngredientAutocomplete({
           <Box component="li" key={key} {...rest} sx={{ display: 'flex', gap: 1, alignItems: 'baseline' }}>
             <span>{option.name}</span>
             {option.matchedSynonym && (
-              <Typography component="span" variant="body2" color="text.secondary">
+              <Typography component="span" variant="body2" color="textSecondary">
                 ({option.matchedSynonym})
               </Typography>
             )}

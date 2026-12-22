@@ -1,18 +1,21 @@
 import { useState } from 'react'
 import AddOutlined from '@mui/icons-material/AddOutlined'
 import RemoveOutlined from '@mui/icons-material/RemoveOutlined'
+import SwapHorizOutlined from '@mui/icons-material/SwapHorizOutlined'
 import Box from '@mui/material/Box'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
 import Checkbox from '@mui/material/Checkbox'
 import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
+import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { recipesApi } from '../../../api/recipes'
 import type { RecipeDetailDto, ScaledIngredientDto } from '../../../api/types'
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
 import { plural } from '../../../lib/plural'
+import type { OpenAssistant } from '../../assistant/assistantState'
 import { AddToShoppingListButton } from '../../shopping/AddToShoppingListButton'
 import { formatAmount, formatNumber } from './format'
 
@@ -46,11 +49,17 @@ function useHaveList(recipeId: string) {
   return { checked, toggle }
 }
 
+interface IngredientsPanelProps {
+  recipe: RecipeDetailDto
+  /** Немає — рецепт не опубліковано, помічник недоступний */
+  onOpenAssistant?: OpenAssistant
+}
+
 /**
  * Інгредієнти з перемикачем порцій. Перерахунок робить бекенд (Domain: QuantityScaler) —
  * одне джерело правди для сторінки, сетів меню й списку покупок.
  */
-export function IngredientsPanel({ recipe }: { recipe: RecipeDetailDto }) {
+export function IngredientsPanel({ recipe, onOpenAssistant }: IngredientsPanelProps) {
   const [servings, setServings] = useState(recipe.servings)
   const debouncedServings = useDebouncedValue(servings, 300)
   const { checked, toggle } = useHaveList(recipe.id)
@@ -92,11 +101,19 @@ export function IngredientsPanel({ recipe }: { recipe: RecipeDetailDto }) {
             </Stack>
           </Stack>
           {!isBase && (
-            <Typography variant="caption" color="text.secondary" sx={{ mt: -1 }}>
+            <Typography variant="caption" color="textSecondary" sx={{ mt: -1 }}>
               Перераховано з {recipe.servings} {servingsWord(recipe.servings)}.{' '}
               <Box component="button" type="button" onClick={() => setServings(recipe.servings)} sx={{ all: 'unset', cursor: 'pointer', textDecoration: 'underline', displayPrint: 'none' }}>
                 Повернути
               </Box>
+              {onOpenAssistant && (
+                <>
+                  {' · '}
+                  <Box component="button" type="button" onClick={() => onOpenAssistant({ tab: 'servings', servings })} sx={{ all: 'unset', cursor: 'pointer', textDecoration: 'underline', displayPrint: 'none' }}>
+                    Поради щодо масштабування
+                  </Box>
+                </>
+              )}
             </Typography>
           )}
 
@@ -131,7 +148,7 @@ export function IngredientsPanel({ recipe }: { recipe: RecipeDetailDto }) {
                         <Box sx={{ flexGrow: 1, pt: 0.5, textDecoration: have ? 'line-through' : 'none', color: have ? 'text.disabled' : 'text.primary' }}>
                           {item.name}
                           {(item.note || item.isOptional) && (
-                            <Typography component="span" variant="body2" color="text.secondary">
+                            <Typography component="span" variant="body2" color="textSecondary">
                               {item.note ? `, ${item.note}` : ''}
                               {item.isOptional ? ' (необов\'язково)' : ''}
                             </Typography>
@@ -139,20 +156,32 @@ export function IngredientsPanel({ recipe }: { recipe: RecipeDetailDto }) {
                         </Box>
                         <Box sx={{ pt: 0.5, textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 600, color: have ? 'text.disabled' : 'text.primary' }}>
                           {amount === null ? (
-                            <Typography component="span" variant="body2" color="text.secondary">
+                            <Typography component="span" variant="body2" color="textSecondary">
                               за смаком
                             </Typography>
                           ) : (
                             <>
                               {formatAmount(amount, unit?.abbreviation)} {unit?.abbreviation}
                               {exact !== null && (
-                                <Typography component="span" variant="caption" color="text.secondary" sx={{ display: 'block', fontWeight: 400 }}>
+                                <Typography component="span" variant="caption" color="textSecondary" sx={{ display: 'block', fontWeight: 400 }}>
                                   точно {formatNumber(exact)}
                                 </Typography>
                               )}
                             </>
                           )}
                         </Box>
+                        {onOpenAssistant && (
+                          <Tooltip title="Чим замінити?">
+                            <IconButton
+                              size="small"
+                              aria-label={`Чим замінити: ${item.name}`}
+                              onClick={() => onOpenAssistant({ tab: 'substitute', itemId: item.id })}
+                              sx={{ p: 0.5, displayPrint: 'none' }}
+                            >
+                              <SwapHorizOutlined fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                        )}
                       </Box>
                     )
                   })}

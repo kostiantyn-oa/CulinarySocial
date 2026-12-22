@@ -14,7 +14,7 @@ export function SectionCard({ title, hint, children }: { title: string; hint?: s
               {title}
             </Typography>
             {hint && (
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" color="textSecondary">
                 {hint}
               </Typography>
             )}

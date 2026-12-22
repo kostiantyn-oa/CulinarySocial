@@ -25,7 +25,7 @@ export function RatingSummary({ summary, selected, onSelect }: RatingSummaryProp
         </Typography>
         <div>
           <Rating value={summary.average} precision={0.1} readOnly aria-label={`Середня оцінка ${formatAverage(summary.average)} з 5`} />
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             {summary.count > 0 ? ratingsLabel(summary.count) : 'Ще немає оцінок'}
           </Typography>
         </div>

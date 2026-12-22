@@ -47,7 +47,7 @@ export function UserMenu({ user }: { user: CurrentUser }) {
       <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={close}>
         <MenuItem disabled sx={{ opacity: '1 !important', flexDirection: 'column', alignItems: 'flex-start' }}>
           <Typography variant="subtitle2">{user.displayName}</Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             @{user.userName}
           </Typography>
         </MenuItem>

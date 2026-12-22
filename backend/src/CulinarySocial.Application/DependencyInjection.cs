@@ -1,5 +1,7 @@
 using System.Globalization;
 using CulinarySocial.Application.Common.Behaviors;
+using CulinarySocial.Application.Features.Adaptations;
+using CulinarySocial.Application.Features.Assistant.Common;
 using CulinarySocial.Application.Features.Auth.Common;
 using CulinarySocial.Application.Features.Auth.Google;
 using CulinarySocial.Application.Features.Collections;
@@ -63,6 +65,12 @@ public static class DependencyInjection
 
         // Колекції
         services.AddScoped<CollectionReader>();
+
+        // Culinary Assistant
+        services.AddScoped<AssistantContext>();
+        services.AddScoped<AssistantQuota>();
+        services.AddScoped<AssistantRunner>();
+        services.AddScoped<AdaptationReader>();
 
         return services;
     }

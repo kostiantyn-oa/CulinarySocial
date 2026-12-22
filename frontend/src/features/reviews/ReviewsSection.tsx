@@ -146,7 +146,7 @@ interface ReviewsListProps {
 
 function ReviewsList({ items, empty, recipe, isRecipeAuthor, canModerate, onChanged }: ReviewsListProps) {
   if (items.length === 0) {
-    return empty ? <Typography color="text.secondary">{empty}</Typography> : null
+    return empty ? <Typography color="textSecondary">{empty}</Typography> : null
   }
   return (
     <Box>
@@ -194,7 +194,7 @@ function WriteReviewBlock({ recipe, canReview, isRecipeAuthor, hasMyReview, onCr
   }
 
   if (isRecipeAuthor) {
-    return <Typography color="text.secondary">Це ваш рецепт: тут з'являтимуться відгуки інших. Ви можете відповісти на них і позначити найкращий.</Typography>
+    return <Typography color="textSecondary">Це ваш рецепт: тут з'являтимуться відгуки інших. Ви можете відповісти на них і позначити найкращий.</Typography>
   }
 
   if (!canReview) return null

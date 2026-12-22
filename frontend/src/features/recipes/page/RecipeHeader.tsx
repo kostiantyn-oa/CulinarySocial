@@ -1,3 +1,4 @@
+import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined'
 import EditOutlined from '@mui/icons-material/EditOutlined'
 import PrintOutlined from '@mui/icons-material/PrintOutlined'
 import ShareOutlined from '@mui/icons-material/ShareOutlined'
@@ -21,8 +22,13 @@ import { formatNumber } from './format'
 import { LikeButton } from './LikeButton'
 import { SaveButton } from '../../collections/SaveButton'
 
+interface RecipeHeaderProps {
+  recipe: RecipeDetailDto
+  onOpenAssistant: () => void
+}
+
 /** Шапка: назва, автор із «Підписатися», рейтинг, параметри, мітки дієт і алергенів, дії (лайк, зберегти, поділитися, друк, редагувати). */
-export function RecipeHeader({ recipe }: { recipe: RecipeDetailDto }) {
+export function RecipeHeader({ recipe, onOpenAssistant }: RecipeHeaderProps) {
   const notify = useNotify()
   const allergenName = useAllergenNames()
   const diets = dietLabels(recipe)
@@ -68,7 +74,7 @@ export function RecipeHeader({ recipe }: { recipe: RecipeDetailDto }) {
       </Typography>
 
       {recipe.description && (
-        <Typography variant="body1" color="text.secondary" sx={{ fontSize: '1.1rem' }}>
+        <Typography variant="body1" color="textSecondary" sx={{ fontSize: '1.1rem' }}>
           {recipe.description}
         </Typography>
       )}
@@ -84,7 +90,7 @@ export function RecipeHeader({ recipe }: { recipe: RecipeDetailDto }) {
             </Link>
             {recipe.author.isVerified && <VerifiedOutlined sx={{ fontSize: 18 }} color="primary" aria-label="Верифікований кухар" />}
           </Stack>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             @{recipe.author.userName}
             {recipe.publishedAt && ` · ${new Date(recipe.publishedAt).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' })}`}
           </Typography>
@@ -113,7 +119,7 @@ export function RecipeHeader({ recipe }: { recipe: RecipeDetailDto }) {
       >
         {facts.map((f) => (
           <div key={f.label}>
-            <Typography component="dt" variant="caption" color="text.secondary">
+            <Typography component="dt" variant="caption" color="textSecondary">
               {f.label}
             </Typography>
             <Typography component="dd" variant="body1">
@@ -132,6 +138,12 @@ export function RecipeHeader({ recipe }: { recipe: RecipeDetailDto }) {
             <Chip key={a} size="small" color="warning" variant="outlined" label={`Містить: ${allergenName(a).toLowerCase()}`} />
           ))}
         </Stack>
+      )}
+
+      {recipe.status === 'Published' && (
+        <Button variant="contained" startIcon={<AutoAwesomeOutlined />} onClick={onOpenAssistant} sx={{ alignSelf: 'flex-start', displayPrint: 'none' }}>
+          Адаптувати з Culinary Assistant
+        </Button>
       )}
 
       <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', displayPrint: 'none' }}>

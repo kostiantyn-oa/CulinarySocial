@@ -62,7 +62,7 @@ export function AddToShoppingListButton({ recipeId, servings, excludedItemIds }:
           Відкрити список покупок
         </Link>
       ) : (
-        <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center' }}>
+        <Typography variant="caption" color="textSecondary" sx={{ textAlign: 'center' }}>
           Позначте галочкою те, що вже є вдома, — воно не потрапить до списку.
         </Typography>
       )}

@@ -42,6 +42,19 @@ internal sealed class GlobalExceptionHandler(
                 Detail = deactivated.Message,
                 Extensions = { ["code"] = AccountDeactivatedException.Code, ["restoreUntil"] = deactivated.RestoreUntil },
             },
+            // Помічник не може відповісти: код — щоб фронтенд відрізняв ліміт від збою
+            AssistantException assistant => new ProblemDetails
+            {
+                Status = assistant.Error switch
+                {
+                    AssistantError.UserLimit or AssistantError.ServiceLimit => StatusCodes.Status429TooManyRequests,
+                    AssistantError.InvalidResponse => StatusCodes.Status502BadGateway,
+                    _ => StatusCodes.Status503ServiceUnavailable,
+                },
+                Title = "Culinary Assistant не відповів.",
+                Detail = assistant.Message,
+                Extensions = { ["code"] = assistant.Error.ToString(), ["availableAt"] = assistant.AvailableAt },
+            },
             ConflictException conflict => Create(StatusCodes.Status409Conflict, "Конфлікт даних.", conflict.Message),
             _ => Create(StatusCodes.Status500InternalServerError, "Внутрішня помилка сервера.", null),
         };

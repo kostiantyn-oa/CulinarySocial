@@ -109,7 +109,7 @@ function CollectionView({ id }: { id: string }) {
           <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
             <UserAvatar user={collection.owner} size={28} />
             <UserName user={collection.owner} />
-            <Typography color="text.secondary">
+            <Typography color="textSecondary">
               · {recipes.totalCount} {plural(recipes.totalCount, ['рецепт', 'рецепти', 'рецептів'])}
             </Typography>
           </Stack>
@@ -130,7 +130,7 @@ function CollectionView({ id }: { id: string }) {
 
       {recipes.items.length === 0 ? (
         <Stack spacing={2} sx={{ alignItems: 'center', py: 4, textAlign: 'center' }}>
-          <Typography color="text.secondary">
+          <Typography color="textSecondary">
             {collection.isMine ? 'Тут поки порожньо. Натисніть «Зберегти» на сторінці рецепта, який сподобався.' : 'У колекції поки немає рецептів.'}
           </Typography>
           <Button variant="contained" component={RouterLink} to="/recipes">

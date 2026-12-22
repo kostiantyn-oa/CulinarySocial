@@ -5,21 +5,24 @@ import CircularProgress from '@mui/material/CircularProgress'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useQuery } from '@tanstack/react-query'
-import { Link as RouterLink } from 'react-router-dom'
+import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import { feedApi } from '../api/feed'
 import { getErrorMessage } from '../api/problem'
 import { HeaderSearch } from '../app/layout/HeaderSearch'
 import { useDocumentTitle } from '../app/useDocumentTitle'
+import { leftoversUrl } from '../features/assistant/leftoversUrl'
+import { IngredientAutocomplete } from '../features/dictionaries/IngredientAutocomplete'
 import { useAuth } from '../features/auth/useAuth'
 import { TopAuthors } from '../features/home/TopAuthors'
 import { RelatedRecipes } from '../features/recipes/page/RelatedRecipes'
 
 /**
- * Головна. Порожні блоки не показуються. Поле «Що є в холодильнику?» — етап 7
- * (разом із пошуком за залишками), сети меню й блоги — етап 8.
+ * Головна. Порожні блоки не показуються. Поле «Що є в холодильнику?» веде на пошук
+ * за залишками з першим продуктом; сети меню й блоги — етап 8.
  */
 export default function HomePage() {
   const { user, status } = useAuth()
+  const navigate = useNavigate()
   useDocumentTitle(undefined)
 
   const { data, isPending, isError, error } = useQuery({
@@ -36,12 +39,21 @@ export default function HomePage() {
         <Typography variant="h3" component="h1" sx={{ fontSize: { xs: '1.9rem', md: '2.6rem' }, fontWeight: 700 }}>
           Що готуємо сьогодні?
         </Typography>
-        <Typography color="text.secondary" sx={{ maxWidth: 560 }}>
+        <Typography color="textSecondary" sx={{ maxWidth: 560 }}>
           Рецепти від людей, які справді їх готують: з порадами авторів і фото тих, хто вже спробував.
         </Typography>
-        <Box sx={{ width: '100%', maxWidth: 560 }}>
+        <Stack spacing={1.5} sx={{ width: '100%', maxWidth: 560 }}>
           <HeaderSearch />
-        </Box>
+          <IngredientAutocomplete
+            label="Що є в холодильнику?"
+            size="small"
+            allowSuggest={false}
+            value={null}
+            onChange={(ingredient) => {
+              if (ingredient) navigate(leftoversUrl([ingredient.id]))
+            }}
+          />
+        </Stack>
       </Stack>
 
       {isPending && (
@@ -53,7 +65,7 @@ export default function HomePage() {
 
       {isEmpty && (
         <Stack spacing={2} sx={{ alignItems: 'center' }}>
-          <Typography color="text.secondary">Рецептів ще немає. Станьте першим автором.</Typography>
+          <Typography color="textSecondary">Рецептів ще немає. Станьте першим автором.</Typography>
           <Button variant="contained" component={RouterLink} to="/recipes/new">
             Додати рецепт
           </Button>

@@ -22,7 +22,7 @@ export function UserCollections({ userName, isMe }: { userName: string; isMe: bo
   return (
     <Stack spacing={2} sx={{ alignItems: 'flex-start' }}>
       {data.length === 0 ? (
-        <Typography color="text.secondary">{isMe ? 'У вас немає публічних колекцій.' : 'Публічних колекцій поки немає.'}</Typography>
+        <Typography color="textSecondary">{isMe ? 'У вас немає публічних колекцій.' : 'Публічних колекцій поки немає.'}</Typography>
       ) : (
         <CollectionGrid collections={data} />
       )}

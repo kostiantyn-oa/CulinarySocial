@@ -1,9 +1,10 @@
+using CulinarySocial.Application.Features.Assistant;
 using CulinarySocial.Application.Features.Me;
 using MediatR;
 
 namespace CulinarySocial.Api.Startup;
 
-/// <summary>Раз на годину знеособлює акаунти, яким минуло 30 днів після видалення.</summary>
+/// <summary>Раз на годину знеособлює акаунти, яким минуло 30 днів після видалення, і прибирає застарілий кеш ШІ.</summary>
 internal sealed class AccountCleanupService(IServiceScopeFactory scopeFactory, ILogger<AccountCleanupService> logger) : BackgroundService
 {
     private static readonly TimeSpan Interval = TimeSpan.FromHours(1);
@@ -22,11 +23,12 @@ internal sealed class AccountCleanupService(IServiceScopeFactory scopeFactory, I
                 {
                     logger.LogInformation("Знеособлено видалених акаунтів: {Count}", count);
                 }
+                await sender.Send(new DeleteExpiredAiCacheCommand(), stoppingToken);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 // помилка однієї спроби не зупиняє застосунок — повторимо за годину
-                logger.LogError(ex, "Не вдалося знеособити видалені акаунти.");
+                logger.LogError(ex, "Фонове прибирання не вдалося.");
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));

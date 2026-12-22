@@ -1,3 +1,5 @@
+using CulinarySocial.Domain.Adaptations;
+using CulinarySocial.Domain.Assistant;
 using CulinarySocial.Domain.Collections;
 using CulinarySocial.Domain.Comments;
 using CulinarySocial.Domain.Dictionaries;
@@ -31,6 +33,11 @@ public interface IApplicationDbContext
     DbSet<CollectionRecipe> CollectionRecipes { get; }
     DbSet<ShoppingListItem> ShoppingListItems { get; }
     DbSet<ShoppingListSource> ShoppingListSources { get; }
+
+    DbSet<RecipeAdaptation> RecipeAdaptations { get; }
+    DbSet<AiRequestLog> AiRequestLogs { get; }
+    DbSet<AiResponseCache> AiResponseCaches { get; }
+    DbSet<AiFeedback> AiFeedbacks { get; }
 
     DbSet<Ingredient> Ingredients { get; }
     DbSet<IngredientCategory> IngredientCategories { get; }

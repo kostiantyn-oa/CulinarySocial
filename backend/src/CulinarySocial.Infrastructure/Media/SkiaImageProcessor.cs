@@ -15,7 +15,7 @@ internal sealed class SkiaImageProcessor : IImageProcessor
 {
     private static readonly SKSamplingOptions Sampling = new(SKFilterMode.Linear, SKMipmapMode.Linear);
 
-    public ProcessedImage Process(byte[] content)
+    public ProcessedImage Process(byte[] content, int maxDimension = MediaConstraints.MaxDimension)
     {
         var format = ImageSignature.Detect(content);
         if (format == ImageFormat.Unknown)
@@ -48,7 +48,7 @@ internal sealed class SkiaImageProcessor : IImageProcessor
                 disposables.Add(oriented);
             }
 
-            var resized = ResizeToFit(oriented, MediaConstraints.MaxDimension);
+            var resized = ResizeToFit(oriented, maxDimension);
             if (!ReferenceEquals(resized, oriented))
             {
                 disposables.Add(resized);

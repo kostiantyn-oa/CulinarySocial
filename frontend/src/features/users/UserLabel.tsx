@@ -20,7 +20,7 @@ export function UserAvatar({ user, size = 40 }: { user: AuthorSummaryDto | null;
 export function UserName({ user }: { user: AuthorSummaryDto | null }) {
   if (!user) {
     return (
-      <Typography color="text.secondary" sx={{ fontWeight: 600 }}>
+      <Typography color="textSecondary" sx={{ fontWeight: 600 }}>
         {DELETED_USER}
       </Typography>
     )

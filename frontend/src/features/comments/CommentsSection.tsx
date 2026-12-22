@@ -77,7 +77,7 @@ export function CommentsSection({ target }: { target: CommentTarget }) {
         </Alert>
       )}
       {data?.items.length === 0 && (
-        <Typography color="text.secondary" sx={{ mt: 2 }}>
+        <Typography color="textSecondary" sx={{ mt: 2 }}>
           Коментарів ще немає. Запитайте щось у автора або поділіться порадою.
         </Typography>
       )}

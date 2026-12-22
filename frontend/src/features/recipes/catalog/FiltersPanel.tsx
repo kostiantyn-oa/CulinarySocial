@@ -54,7 +54,7 @@ export function FiltersPanel({ filters, onChange }: FiltersPanelProps) {
             control={<Switch checked={filters.useDietProfile} onChange={(e) => onChange({ useDietProfile: e.target.checked })} />}
             label="Врахувати мій харчовий профіль"
           />
-          <Typography variant="caption" color="text.secondary" component="p" sx={{ pl: 6, mt: -0.5 }}>
+          <Typography variant="caption" color="textSecondary" component="p" sx={{ pl: 6, mt: -0.5 }}>
             Без ваших алергенів і нелюбимих інгредієнтів.{' '}
             <Link component={RouterLink} to="/settings?tab=diet">
               Налаштувати

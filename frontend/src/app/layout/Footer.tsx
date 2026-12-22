@@ -24,14 +24,14 @@ export function Footer() {
         >
           <Stack direction="row" useFlexGap spacing={2} sx={{ flexWrap: 'wrap' }}>
             {links.map((link) => (
-              <Link key={link.to} component={RouterLink} to={link.to} underline="hover" color="text.secondary">
+              <Link key={link.to} component={RouterLink} to={link.to} underline="hover" color="textSecondary">
                 {link.label}
               </Link>
             ))}
           </Stack>
           <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
             <ThemeSwitcher />
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
               © {CURRENT_YEAR} {APP_NAME}
             </Typography>
           </Stack>

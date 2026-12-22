@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -6,10 +7,13 @@ import CircularProgress from '@mui/material/CircularProgress'
 import Grid from '@mui/material/Grid'
 import Stack from '@mui/material/Stack'
 import { useQuery } from '@tanstack/react-query'
-import { Link as RouterLink, useParams } from 'react-router-dom'
+import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { getErrorMessage, getProblem } from '../api/problem'
 import { recipesApi } from '../api/recipes'
 import { useDocumentTitle } from '../app/useDocumentTitle'
+import { AssistantPanel } from '../features/assistant/AssistantPanel'
+import type { AssistantTarget, OpenAssistant } from '../features/assistant/assistantState'
+import { useAuth } from '../features/auth/useAuth'
 import { CommentsSection } from '../features/comments/CommentsSection'
 import { DietProfileBanner } from '../features/recipes/page/DietProfileBanner'
 import { IngredientsPanel } from '../features/recipes/page/IngredientsPanel'
@@ -22,10 +26,15 @@ import { VideoEmbed } from '../features/recipes/page/VideoEmbed'
 import { ReviewsSection } from '../features/reviews/ReviewsSection'
 
 /**
- * Сторінка рецепта. Culinary Assistant — етап 7, «Входить у сети меню» — етап 8, режим готування — етап 11.
+ * Сторінка рецепта з панеллю Culinary Assistant. «Входить у сети меню» — етап 8, режим готування — етап 11.
  */
 export default function RecipePage() {
   const { slug = '' } = useParams()
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  // key: кожне відкриття з іншим вибором (наприклад, іконка біля інгредієнта) починає панель заново
+  const [assistant, setAssistant] = useState<{ recipeSlug: string; target: AssistantTarget; key: number; open: boolean } | null>(null)
 
   const { data: recipe, isPending, isError, error } = useQuery({
     queryKey: ['recipes', 'detail', slug],
@@ -73,6 +82,18 @@ export default function RecipePage() {
     )
   }
 
+  const openAssistant: OpenAssistant = (target) => {
+    if (!user) {
+      navigate(`/login?returnUrl=${encodeURIComponent(location.pathname + location.search)}`)
+      return
+    }
+    setAssistant((prev) => {
+      const isSame = prev?.recipeSlug === slug && JSON.stringify(prev.target) === JSON.stringify(target)
+      return { recipeSlug: slug, target, key: isSame ? prev.key : (prev?.key ?? 0) + 1, open: true }
+    })
+  }
+  const isPublished = recipe.status === 'Published'
+
   const authorRecipes = (moreFromAuthor.data?.items ?? []).filter((r) => r.id !== recipe.id).slice(0, 4)
   const similarRecipes = (similar.data ?? []).filter((r) => !authorRecipes.some((a) => a.id === r.id))
 
@@ -86,20 +107,20 @@ export default function RecipePage() {
         </Alert>
       )}
 
-      <DietProfileBanner recipe={recipe} />
+      <DietProfileBanner recipe={recipe} onAdapt={isPublished ? () => openAssistant({ tab: 'diet', diet: 'MyProfile' }) : undefined} />
 
       <Grid container spacing={4}>
         <Grid size={{ xs: 12, md: 6 }}>
           <RecipeGallery key={recipe.id} cover={recipe.cover} gallery={recipe.gallery} title={recipe.title} />
         </Grid>
         <Grid size={{ xs: 12, md: 6 }}>
-          <RecipeHeader recipe={recipe} />
+          <RecipeHeader recipe={recipe} onOpenAssistant={() => openAssistant({ tab: 'substitute' })} />
         </Grid>
       </Grid>
 
       <Grid container spacing={4}>
         <Grid size={{ xs: 12, md: 5, lg: 4 }}>
-          <IngredientsPanel key={recipe.id} recipe={recipe} />
+          <IngredientsPanel key={recipe.id} recipe={recipe} onOpenAssistant={isPublished ? openAssistant : undefined} />
         </Grid>
         <Grid size={{ xs: 12, md: 7, lg: 8 }}>
           <Stack spacing={5}>
@@ -123,6 +144,16 @@ export default function RecipePage() {
 
       <RelatedRecipes title={`Більше від ${recipe.author.displayName}`} recipes={authorRecipes} showAuthor={false} />
       <RelatedRecipes title="Схожі рецепти" recipes={similarRecipes} />
+
+      {user && assistant?.recipeSlug === slug && (
+        <AssistantPanel
+          key={assistant.key}
+          recipe={recipe}
+          target={assistant.target}
+          open={assistant.open}
+          onClose={() => setAssistant((prev) => prev && { ...prev, open: false })}
+        />
+      )}
     </Stack>
   )
 }

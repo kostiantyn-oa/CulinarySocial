@@ -82,7 +82,7 @@ export default function LoginPage() {
       title="Вхід"
       subtitle="Увійдіть, щоб зберігати рецепти, писати відгуки та користуватися Culinary Assistant."
       footer={
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           Ще немає акаунта?{' '}
           <Link component={RouterLink} to={registerLink}>
             Зареєструватися

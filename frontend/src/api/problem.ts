@@ -11,6 +11,8 @@ export interface ProblemDetails {
   code?: string
   /** Для account_deactivated: до якої дати акаунт можна відновити */
   restoreUntil?: string
+  /** Для лімітів Culinary Assistant: коли запити знову будуть доступні */
+  availableAt?: string | null
 }
 
 export function getProblem(error: unknown): ProblemDetails | null {

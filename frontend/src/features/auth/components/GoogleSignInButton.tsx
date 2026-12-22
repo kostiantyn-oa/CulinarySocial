@@ -30,7 +30,7 @@ export function GoogleSignInButton({ mode, returnUrl }: GoogleSignInButtonProps)
 
   if (!googleClientId) {
     return import.meta.env.DEV ? (
-      <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center' }}>
+      <Typography variant="caption" color="textSecondary" sx={{ textAlign: 'center' }}>
         Вхід через Google вимкнено: задайте VITE_GOOGLE_CLIENT_ID у frontend/.env.local і перезапустіть npm run dev.
       </Typography>
     ) : null

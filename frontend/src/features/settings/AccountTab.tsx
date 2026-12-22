@@ -86,7 +86,7 @@ function EmailSection({ user }: { user: CurrentUser }) {
         {user.hasPassword && (
           <PasswordField label="Поточний пароль" autoComplete="current-password" {...muiField(register('currentPassword'), errors.currentPassword)} />
         )}
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           Новий email треба буде підтвердити — до того публікація рецептів недоступна.
         </Typography>
         <Box>
@@ -121,7 +121,7 @@ function PasswordSection({ user }: { user: CurrentUser }) {
   return (
     <Section title={user.hasPassword ? 'Пароль' : 'Задати пароль'}>
       {!user.hasPassword && (
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           Ви входите через Google. Пароль дозволить входити й за email, а також відв'язати Google.
         </Typography>
       )}
@@ -183,7 +183,7 @@ function GoogleSection({ user }: { user: CurrentUser }) {
             Відв'язати Google
           </Button>
           {!user.hasPassword && (
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
               Щоб відв'язати Google, спершу задайте пароль — інакше не буде як увійти.
             </Typography>
           )}
@@ -199,7 +199,7 @@ function GoogleSection({ user }: { user: CurrentUser }) {
           />
         </Box>
       ) : (
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           Вхід через Google не налаштовано (VITE_GOOGLE_CLIENT_ID).
         </Typography>
       )}
@@ -236,7 +236,7 @@ function DeleteSection({ user }: { user: CurrentUser }) {
 
   return (
     <Section title="Видалення акаунта">
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         Профіль і рецепти одразу зникнуть із сайту. Протягом 30 днів акаунт можна відновити, просто увійшовши.
         Потім дані буде знеособлено, а ваші відгуки й коментарі лишаться з підписом «Видалений користувач».
       </Typography>

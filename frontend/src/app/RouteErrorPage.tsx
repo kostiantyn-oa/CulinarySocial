@@ -17,7 +17,7 @@ export function RouteErrorPage() {
       <Typography variant="h4" gutterBottom>
         Щось пішло не так
       </Typography>
-      <Typography color="text.secondary" sx={{ mb: 3 }}>
+      <Typography color="textSecondary" sx={{ mb: 3 }}>
         {message}
       </Typography>
       <Button variant="contained" href="/">

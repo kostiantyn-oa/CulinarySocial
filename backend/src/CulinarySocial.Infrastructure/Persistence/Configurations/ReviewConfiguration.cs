@@ -1,3 +1,4 @@
+using CulinarySocial.Domain.Adaptations;
 using CulinarySocial.Domain.Media;
 using CulinarySocial.Domain.Recipes;
 using CulinarySocial.Domain.Reviews;
@@ -24,6 +25,9 @@ internal sealed class ReviewConfiguration : IEntityTypeConfiguration<Review>
         // Рецепти й користувачі видаляються м'яко, тож каскад не потрібен
         builder.HasOne<Recipe>().WithMany().HasForeignKey(r => r.RecipeId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<User>().WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Restrict);
+
+        // Версію видалено — відгук лишається, зникає лише позначка «Адаптовано»
+        builder.HasOne<RecipeAdaptation>().WithMany().HasForeignKey(r => r.AdaptationId).OnDelete(DeleteBehavior.SetNull);
 
         builder.HasMany(r => r.Photos).WithOne().HasForeignKey(p => p.ReviewId).OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(r => r.Photos).UsePropertyAccessMode(PropertyAccessMode.Field);

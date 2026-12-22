@@ -27,7 +27,7 @@ export function UserReviewsList({ userName, isMe }: { userName: string; isMe: bo
   if (isPending) return <CircularProgress aria-label="Завантаження відгуків" />
   if (isError) return <Alert severity="error">{getErrorMessage(error)}</Alert>
   if (data.items.length === 0) {
-    return <Typography color="text.secondary">{isMe ? 'Ви ще не залишили жодного відгуку.' : 'Відгуків поки немає.'}</Typography>
+    return <Typography color="textSecondary">{isMe ? 'Ви ще не залишили жодного відгуку.' : 'Відгуків поки немає.'}</Typography>
   }
 
   const pages = Math.ceil(data.totalCount / PAGE_SIZE)

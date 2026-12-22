@@ -69,7 +69,7 @@ export default function FeedPage() {
 function EmptyFeed({ text, children }: { text: string; children: ReactNode }) {
   return (
     <Stack spacing={2} sx={{ alignItems: 'center', textAlign: 'center', py: 6 }}>
-      <Typography color="text.secondary" sx={{ maxWidth: 480 }}>
+      <Typography color="textSecondary" sx={{ maxWidth: 480 }}>
         {text}
       </Typography>
       {children}

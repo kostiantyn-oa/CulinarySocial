@@ -8,8 +8,8 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace CulinarySocial.Api.Controllers;
 
-/// <summary>Тіло створення/редагування відгуку: оцінка, текст і до 5 фото (id з /api/media).</summary>
-public sealed record ReviewRequest(int Rating, string? Text, IReadOnlyList<Guid>? PhotoIds);
+/// <summary>Тіло створення/редагування відгуку: оцінка, текст, до 5 фото (id з /api/media) і, за бажання, «Моя версія», за якою готували.</summary>
+public sealed record ReviewRequest(int Rating, string? Text, IReadOnlyList<Guid>? PhotoIds, Guid? AdaptationId = null);
 
 public sealed record ReviewReplyRequest(string? Text);
 
@@ -47,7 +47,7 @@ public sealed class ReviewsController(ISender sender) : ControllerBase
     public async Task<ActionResult<ReviewDto>> Create(Guid recipeId, ReviewRequest body, CancellationToken cancellationToken)
     {
         var review = await sender.Send(
-            new CreateReviewCommand(recipeId, body.Rating, body.Text ?? string.Empty, body.PhotoIds ?? []), cancellationToken);
+            new CreateReviewCommand(recipeId, body.Rating, body.Text ?? string.Empty, body.PhotoIds ?? [], body.AdaptationId), cancellationToken);
         return StatusCode(StatusCodes.Status201Created, review);
     }
 
@@ -55,7 +55,7 @@ public sealed class ReviewsController(ISender sender) : ControllerBase
     [Authorize]
     [ProducesResponseType<ReviewDto>(StatusCodes.Status200OK)]
     public async Task<ActionResult<ReviewDto>> Update(Guid id, ReviewRequest body, CancellationToken cancellationToken)
-        => Ok(await sender.Send(new UpdateReviewCommand(id, body.Rating, body.Text ?? string.Empty, body.PhotoIds ?? []), cancellationToken));
+        => Ok(await sender.Send(new UpdateReviewCommand(id, body.Rating, body.Text ?? string.Empty, body.PhotoIds ?? [], body.AdaptationId), cancellationToken));
 
     /// <summary>Видалити: автор відгуку або модератор.</summary>
     [HttpDelete("reviews/{id:guid}")]

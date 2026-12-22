@@ -102,7 +102,7 @@ export function ImageUpload({ value, onChange, label = 'Фото', deleteOnRemov
             </IconButton>
           </Tooltip>
           {'size' in value && (
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" color="textSecondary">
               {value.width}×{value.height} px · {(value.size / 1024).toFixed(0)} КБ · WebP
             </Typography>
           )}
