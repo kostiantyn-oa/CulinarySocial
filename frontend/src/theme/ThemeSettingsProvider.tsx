@@ -3,7 +3,7 @@ import CssBaseline from '@mui/material/CssBaseline'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { ThemeProvider } from '@mui/material/styles'
 import { createAppTheme } from './theme'
-import { ThemeSettingsContext, type ThemeSettings } from './ThemeSettingsContext'
+import { ThemeSettingsContext, type ModePreference, type ThemeSettings } from './ThemeSettingsContext'
 import { ACCENT_COLORS, THEME_MODES, type AccentColor, type ThemeMode } from './types'
 
 const STORAGE_KEY = 'culinarysocial.theme'
@@ -37,7 +37,7 @@ function writeStored(value: StoredTheme) {
 
 /**
  * Режим і акцент. Перший візит — режим із системи; після вибору — з localStorage.
- * На етапі 5 для авторизованих вибір додатково синхронізується з профілем (UserSettings).
+ * Для авторизованих вибір додатково синхронізується з профілем (UserSettings) — див. ThemeSync.
  */
 export function ThemeSettingsProvider({ children }: { children: ReactNode }) {
   const prefersDark = useMediaQuery('(prefers-color-scheme: dark)', { noSsr: true })
@@ -57,9 +57,23 @@ export function ThemeSettingsProvider({ children }: { children: ReactNode }) {
     [mode],
   )
 
+  const setModePreference = useCallback(
+    (preference: ModePreference) => setStored((s) => ({ ...s, mode: preference === 'system' ? undefined : preference })),
+    [],
+  )
+
   const settings = useMemo<ThemeSettings>(
-    () => ({ mode, accent, isModeExplicit: stored.mode !== undefined, setMode, toggleMode, setAccent }),
-    [mode, accent, stored.mode, setMode, toggleMode, setAccent],
+    () => ({
+      mode,
+      accent,
+      isModeExplicit: stored.mode !== undefined,
+      setMode,
+      toggleMode,
+      setAccent,
+      modePreference: stored.mode ?? 'system',
+      setModePreference,
+    }),
+    [mode, accent, stored.mode, setMode, toggleMode, setAccent, setModePreference],
   )
 
   const theme = useMemo(() => createAppTheme(mode, accent), [mode, accent])

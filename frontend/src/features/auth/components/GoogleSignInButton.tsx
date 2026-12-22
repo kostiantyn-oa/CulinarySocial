@@ -9,7 +9,9 @@ import { getErrorMessage } from '../../../api/problem'
 import { useNotify } from '../../../components/notify/useNotify'
 import { useThemeSettings } from '../../../theme/useThemeSettings'
 import { googleClientId } from '../googleConfig'
+import { getRestoreUntil } from '../restoreAccount'
 import { useAuth } from '../useAuth'
+import { RestoreAccountDialog } from './RestoreAccountDialog'
 
 interface GoogleSignInButtonProps {
   mode: 'signin' | 'signup'
@@ -23,6 +25,8 @@ export function GoogleSignInButton({ mode, returnUrl }: GoogleSignInButtonProps)
   const navigate = useNavigate()
   const notify = useNotify()
   const [error, setError] = useState<string | null>(null)
+  const [restore, setRestore] = useState<{ credential: string; until: string } | null>(null)
+  const [restoring, setRestoring] = useState(false)
 
   if (!googleClientId) {
     return import.meta.env.DEV ? (
@@ -38,8 +42,13 @@ export function GoogleSignInButton({ mode, returnUrl }: GoogleSignInButtonProps)
       return
     }
     setError(null)
+    await signIn(credential, false)
+  }
+
+  const signIn = async (credential: string, restoreAccount: boolean) => {
     try {
-      const result = await googleSignIn(credential)
+      const result = await googleSignIn(credential, restoreAccount)
+      if (restoreAccount) notify('Акаунт відновлено. З поверненням!', { severity: 'success' })
       if (result.isNewUser) {
         notify(`Ваш @username: @${result.user.userName}. Змінити можна в налаштуваннях.`, {
           severity: 'success',
@@ -49,7 +58,9 @@ export function GoogleSignInButton({ mode, returnUrl }: GoogleSignInButtonProps)
       }
       navigate(returnUrl, { replace: true })
     } catch (e) {
-      setError(getErrorMessage(e))
+      const until = getRestoreUntil(e)
+      if (until && !restoreAccount) setRestore({ credential, until })
+      else setError(getErrorMessage(e))
     }
   }
 
@@ -68,6 +79,19 @@ export function GoogleSignInButton({ mode, returnUrl }: GoogleSignInButtonProps)
           width={320}
         />
       </Box>
+      <RestoreAccountDialog
+        restoreUntil={restore?.until ?? null}
+        busy={restoring}
+        onCancel={() => setRestore(null)}
+        onConfirm={() => {
+          if (!restore) return
+          setRestoring(true)
+          void signIn(restore.credential, true).finally(() => {
+            setRestoring(false)
+            setRestore(null)
+          })
+        }}
+      />
     </>
   )
 }

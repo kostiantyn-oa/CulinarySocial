@@ -8,6 +8,7 @@ export interface UserResponse {
   userName: string
   displayName: string
   avatarId: string | null
+  avatarUrl: string | null
   emailConfirmed: boolean
   hasPassword: boolean
   isGoogleLinked: boolean
@@ -282,6 +283,8 @@ export interface RecipeDetailDto {
   publishedAt: string | null
   updatedAt: string
   isOwner: boolean
+  isLikedByMe: boolean
+  isAuthorFollowedByMe: boolean
 }
 
 export interface ScaledIngredientDto {
@@ -312,8 +315,210 @@ export interface RecipeCatalogParams {
   minRating?: number
   verifiedOnly?: boolean
   signatureOnly?: boolean
+  useDietProfile?: boolean
   author?: string
   sort?: 'Relevance' | 'Newest' | 'Rating' | 'Popular' | 'Time'
   page?: number
   pageSize?: number
+}
+
+// ---------- Мій акаунт і профілі ----------
+
+export type SocialLinkType = 'Instagram' | 'YouTube' | 'TikTok' | 'Facebook' | 'Telegram' | 'Website'
+export type Diet = 'Vegan' | 'Vegetarian' | 'GlutenFree' | 'LactoseFree'
+export type ServerThemeMode = 'System' | 'Light' | 'Dark'
+export type ServerAccentColor = 'Mono' | 'Purple' | 'Yellow' | 'Green'
+
+export interface SocialLinkDto {
+  type: SocialLinkType
+  url: string
+}
+
+export interface MyProfileDto {
+  displayName: string
+  userName: string
+  bio: string | null
+  city: string | null
+  avatar: MediaRef | null
+  socialLinks: SocialLinkDto[]
+}
+
+export interface UpdateProfileRequest {
+  displayName: string
+  userName: string
+  bio: string | null
+  city: string | null
+  avatarId: string | null
+  socialLinks: SocialLinkDto[]
+}
+
+export interface DietProfileDto {
+  allergenIds: string[]
+  diets: Diet[]
+  dislikedIngredients: IngredientDto[]
+}
+
+export interface SettingsDto {
+  themeMode: ServerThemeMode
+  accentColor: ServerAccentColor
+  /** false — користувач ще не зберігав тему в профілі */
+  isSaved: boolean
+}
+
+export interface PublicProfileDto {
+  id: string
+  userName: string
+  displayName: string
+  avatarUrl: string | null
+  bio: string | null
+  city: string | null
+  socialLinks: SocialLinkDto[]
+  isVerified: boolean
+  joinedAt: string
+  counts: { recipes: number; followers: number; following: number }
+  isMe: boolean
+  isFollowedByMe: boolean
+}
+
+export interface FollowListItemDto {
+  id: string
+  userName: string
+  displayName: string
+  avatarUrl: string | null
+  isVerified: boolean
+  isFollowedByMe: boolean
+}
+
+// ---------- Лайки й відгуки ----------
+
+export interface LikeStateDto {
+  isLiked: boolean
+  likesCount: number
+}
+
+export interface ReviewDto {
+  id: string
+  recipeId: string
+  /** null — акаунт видалено («Видалений користувач») */
+  author: AuthorSummaryDto | null
+  rating: number
+  text: string
+  photos: MediaRef[]
+  isAuthorsChoice: boolean
+  /** Готували адаптовану версію (етап 7) */
+  isAdapted: boolean
+  authorReply: string | null
+  authorReplyAt: string | null
+  createdAt: string
+  isMine: boolean
+}
+
+export interface RatingBucketDto {
+  rating: number
+  count: number
+}
+
+export interface ReviewSummaryDto {
+  average: number
+  count: number
+  /** Від 5 до 1 зірки */
+  distribution: RatingBucketDto[]
+  photosCount: number
+}
+
+export interface RecipeReviewsDto {
+  summary: ReviewSummaryDto
+  myReview: ReviewDto | null
+  canReview: boolean
+  isRecipeAuthor: boolean
+  reviews: PagedResult<ReviewDto>
+}
+
+export interface ReviewPhotoDto {
+  reviewId: string
+  photo: MediaRef
+  rating: number
+  author: AuthorSummaryDto | null
+  createdAt: string
+}
+
+export interface RecipeRefDto {
+  id: string
+  slug: string
+  title: string
+  cover: MediaRef | null
+}
+
+export interface UserReviewDto {
+  review: ReviewDto
+  recipe: RecipeRefDto
+}
+
+export interface ReviewRequest {
+  rating: number
+  text: string
+  photoIds: string[]
+}
+
+export interface ReviewsParams {
+  rating?: number
+  withPhotos?: boolean
+  page: number
+  pageSize: number
+}
+
+// ---------- Коментарі ----------
+
+export interface CommentDto {
+  id: string
+  parentId: string | null
+  /** null — акаунт видалено або коментар видалено (тоді isDeleted) */
+  author: AuthorSummaryDto | null
+  /** null — «Коментар видалено» */
+  text: string | null
+  isEdited: boolean
+  isDeleted: boolean
+  /** Позначка «Автор» — автор рецепта (поста, сету) */
+  isByContentAuthor: boolean
+  likesCount: number
+  isLikedByMe: boolean
+  createdAt: string
+  isMine: boolean
+  replies: CommentDto[]
+}
+
+export interface CommentsPageDto extends PagedResult<CommentDto> {
+  /** Усі невидалені коментарі разом із відповідями (totalCount — лише гілки) */
+  commentsCount: number
+}
+
+/** Об'єкт обговорення — рівно один із трьох */
+export type CommentTarget = { recipeId: string } | { postId: string } | { menuSetId: string }
+
+// ---------- Головна і стрічка ----------
+
+/** Запис стрічки підписок; 'Post' і 'MenuSet' додадуться на етапі 8 */
+export interface FeedItemDto {
+  type: 'Recipe'
+  publishedAt: string
+  recipe: RecipeCardDto | null
+}
+
+export interface TopAuthorDto {
+  author: AuthorSummaryDto
+  /** Лайки й відгуки на рецептах автора за 30 днів */
+  likesCount: number
+  reviewsCount: number
+  isFollowedByMe: boolean
+}
+
+export interface HomeDto {
+  /** null — гість */
+  fromFollowing: RecipeCardDto[] | null
+  popularThisWeek: RecipeCardDto[]
+  signature: RecipeCardDto[]
+  newRecipes: RecipeCardDto[]
+  /** true — «Нове від кухарів», false — просто «Нові рецепти» (кухарів ще немає) */
+  newRecipesFromChefs: boolean
+  topAuthors: TopAuthorDto[]
 }

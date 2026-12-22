@@ -7,6 +7,10 @@ export interface ProblemDetails {
   title?: string
   detail?: string
   errors?: Record<string, string[]>
+  /** Машинний код окремих випадків (account_deactivated) */
+  code?: string
+  /** Для account_deactivated: до якої дати акаунт можна відновити */
+  restoreUntil?: string
 }
 
 export function getProblem(error: unknown): ProblemDetails | null {

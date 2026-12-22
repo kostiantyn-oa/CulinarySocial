@@ -4,6 +4,7 @@ using CulinarySocial.Application.Common.Numbers;
 using CulinarySocial.Application.Common.Text;
 using CulinarySocial.Application.Features.Dictionaries.GetDictionary;
 using CulinarySocial.Application.Features.Recipes.Common;
+using CulinarySocial.Domain.Users;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,7 +25,9 @@ internal sealed class GetRecipeQueryHandler(IApplicationDbContext db, ICurrentUs
             .Include(r => r.Tags)
             .FirstOrDefaultAsync(r => r.Slug == slug, cancellationToken);
 
-        if (recipe is null || !RecipeAccess.CanView(recipe.Status, recipe.AuthorId, currentUser))
+        if (recipe is null
+            || !RecipeAccess.CanView(recipe.Status, recipe.AuthorId, currentUser)
+            || await db.Users.AnyAsync(u => u.Id == recipe.AuthorId && u.Status == UserStatus.Deactivated, cancellationToken))
         {
             throw new NotFoundException("Рецепт не знайдено.");
         }
@@ -65,6 +68,11 @@ internal sealed class GetRecipeQueryHandler(IApplicationDbContext db, ICurrentUs
             .ToList();
         var media = await loader.LoadMediaAsync(mediaIds, cancellationToken);
         var authors = await loader.LoadAuthorsAsync([recipe.AuthorId], cancellationToken);
+        var me = currentUser.UserId;
+        var isLiked = me is not null
+            && await db.RecipeLikes.AnyAsync(l => l.UserId == me && l.RecipeId == recipe.Id, cancellationToken);
+        var isFollowing = me is not null
+            && await db.Follows.AnyAsync(f => f.FollowerId == me && f.FolloweeId == recipe.AuthorId, cancellationToken);
 
         return new RecipeDetailDto(
             recipe.Id,
@@ -119,6 +127,8 @@ internal sealed class GetRecipeQueryHandler(IApplicationDbContext db, ICurrentUs
             recipe.Version,
             recipe.PublishedAt,
             recipe.UpdatedAt,
-            currentUser.UserId == recipe.AuthorId);
+            currentUser.UserId == recipe.AuthorId,
+            isLiked,
+            isFollowing);
     }
 }

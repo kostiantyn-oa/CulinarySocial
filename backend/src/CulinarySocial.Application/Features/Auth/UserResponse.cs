@@ -9,17 +9,19 @@ public sealed record UserResponse(
     string UserName,
     string DisplayName,
     Guid? AvatarId,
+    string? AvatarUrl,
     bool EmailConfirmed,
     bool HasPassword,
     bool IsGoogleLinked,
     IReadOnlyList<Role> Roles)
 {
-    public static UserResponse From(User user) => new(
+    public static UserResponse From(User user, string? avatarUrl) => new(
         user.Id,
         user.Email,
         user.UserName,
         user.DisplayName,
         user.AvatarId,
+        avatarUrl,
         user.EmailConfirmed,
         user.HasPassword,
         user.GoogleId is not null,

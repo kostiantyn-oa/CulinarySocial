@@ -88,6 +88,19 @@ internal sealed class RecipeCardLoader(IApplicationDbContext db, IFileStorage fi
                 u.IsVerified));
     }
 
+    /// <summary>
+    /// Автори відгуків і коментарів: видалені (деактивовані/знеособлені) акаунти не потрапляють
+    /// у словник — фронтенд показує «Видалений користувач» без посилання на профіль.
+    /// </summary>
+    public async Task<Dictionary<Guid, AuthorSummaryDto>> LoadActiveAuthorsAsync(List<Guid> userIds, CancellationToken cancellationToken)
+    {
+        var active = await db.Users.AsNoTracking()
+            .Where(u => userIds.Contains(u.Id) && u.Status != UserStatus.Deactivated)
+            .Select(u => u.Id)
+            .ToListAsync(cancellationToken);
+        return await LoadAuthorsAsync(active, cancellationToken);
+    }
+
     public async Task<Dictionary<Guid, MediaRefDto>> LoadMediaAsync(List<Guid> mediaIds, CancellationToken cancellationToken)
     {
         if (mediaIds.Count == 0)

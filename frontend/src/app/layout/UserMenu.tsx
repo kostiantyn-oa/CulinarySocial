@@ -25,6 +25,7 @@ export function UserMenu({ user }: { user: CurrentUser }) {
 
   const links = [
     { to: `/u/${user.userName}`, label: 'Мій профіль' },
+    { to: '/feed', label: 'Стрічка' },
     { to: '/studio', label: 'Студія' },
     { to: '/collections', label: 'Мої колекції' },
     { to: '/my-versions', label: 'Мої версії рецептів' },
@@ -39,7 +40,7 @@ export function UserMenu({ user }: { user: CurrentUser }) {
   return (
     <>
       <IconButton onClick={(e) => setAnchor(e.currentTarget)} aria-label="Меню користувача" sx={{ p: 0.5 }}>
-        <Avatar alt={user.displayName} sx={{ width: 32, height: 32 }}>
+        <Avatar alt={user.displayName} src={user.avatarUrl ?? undefined} variant="rounded" sx={{ width: 32, height: 32 }}>
           {user.displayName.charAt(0).toUpperCase()}
         </Avatar>
       </IconButton>

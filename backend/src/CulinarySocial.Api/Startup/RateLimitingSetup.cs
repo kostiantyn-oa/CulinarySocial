@@ -16,6 +16,9 @@ public static class RateLimitPolicies
 
     /// <summary>Завантаження файлів: 30 на хвилину на користувача.</summary>
     public const string Upload = "upload";
+
+    /// <summary>Відгуки й коментарі: 20 на хвилину на користувача — захист від спаму.</summary>
+    public const string Write = "write";
 }
 
 internal static class RateLimitingSetup
@@ -28,6 +31,7 @@ internal static class RateLimitingSetup
             options.AddPolicy(RateLimitPolicies.Auth, context => FixedWindowByIp(context, permitLimit: 10));
             options.AddPolicy(RateLimitPolicies.Refresh, context => FixedWindowByIp(context, permitLimit: 30));
             options.AddPolicy(RateLimitPolicies.Upload, context => FixedWindowByUser(context, permitLimit: 30));
+            options.AddPolicy(RateLimitPolicies.Write, context => FixedWindowByUser(context, permitLimit: 20));
 
             // 429 теж у форматі ProblemDetails + заголовок Retry-After
             options.OnRejected = async (context, cancellationToken) =>

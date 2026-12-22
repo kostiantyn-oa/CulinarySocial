@@ -44,5 +44,19 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
             .HasForeignKey(r => r.UserId)
             .OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(u => u.Roles).UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        builder.Ignore(u => u.IsDeactivated);
+        // Фонова задача шукає акаунти, яким минуло 30 днів після видалення
+        builder.HasIndex(u => u.DeactivatedAt).HasFilter("\"DeactivatedAt\" IS NOT NULL");
+
+        // Профіль і харчовий профіль — дочірні таблиці, що живуть разом із користувачем
+        builder.HasMany(u => u.SocialLinks).WithOne().HasForeignKey(l => l.UserId).OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(u => u.SocialLinks).UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasMany(u => u.Allergens).WithOne().HasForeignKey(a => a.UserId).OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(u => u.Allergens).UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasMany(u => u.Diets).WithOne().HasForeignKey(d => d.UserId).OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(u => u.Diets).UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasMany(u => u.DislikedIngredients).WithOne().HasForeignKey(i => i.UserId).OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(u => u.DislikedIngredients).UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

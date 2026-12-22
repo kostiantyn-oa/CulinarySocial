@@ -1,6 +1,6 @@
 import { QueryClient } from '@tanstack/react-query'
 
-/** Кеш серверних даних (React Query). Використовуватиметься з етапу 3 для довідників, рецептів тощо. */
+/** Кеш серверних даних (React Query): довідники, рецепти, стрічка. */
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {

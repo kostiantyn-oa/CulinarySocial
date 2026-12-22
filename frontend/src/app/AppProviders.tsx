@@ -4,6 +4,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { NotifyProvider } from '../components/notify/NotifyProvider'
 import { AuthProvider } from '../features/auth/AuthProvider'
 import { googleClientId } from '../features/auth/googleConfig'
+import { ThemeSync } from '../features/settings/ThemeSync'
 import { ThemeSettingsProvider } from '../theme/ThemeSettingsProvider'
 import { queryClient } from './queryClient'
 
@@ -13,7 +14,10 @@ export function AppProviders({ children }: { children: ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <ThemeSettingsProvider>
         <NotifyProvider>
-          <AuthProvider>{children}</AuthProvider>
+          <AuthProvider>
+            <ThemeSync />
+            {children}
+          </AuthProvider>
         </NotifyProvider>
       </ThemeSettingsProvider>
     </QueryClientProvider>

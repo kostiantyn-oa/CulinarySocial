@@ -69,7 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [applySession],
   )
   const googleSignIn = useCallback(
-    (idToken: string) => authApi.google(idToken).then(applySession),
+    (idToken: string, restoreAccount?: boolean) => authApi.google(idToken, restoreAccount).then(applySession),
     [applySession],
   )
 
@@ -91,7 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo<AuthContextValue>(
-    () => ({ status, user, login, register, googleSignIn, logout, reloadUser }),
+    () => ({ status, user, login, register, googleSignIn, logout, reloadUser, setUser }),
     [status, user, login, register, googleSignIn, logout, reloadUser],
   )
 

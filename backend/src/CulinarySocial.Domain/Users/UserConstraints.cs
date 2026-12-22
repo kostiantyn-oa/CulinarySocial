@@ -13,4 +13,10 @@ public static class UserConstraints
     public const int CityMaxLength = 100;
     public const int PasswordMinLength = 8;
     public const int PasswordMaxLength = 128;
+
+    public const int SocialLinkUrlMaxLength = 300;
+    public const int MaxDislikedIngredients = 30;
+
+    /// <summary>Скільки днів після видалення акаунт можна відновити входом</summary>
+    public const int RestoreDays = 30;
 }

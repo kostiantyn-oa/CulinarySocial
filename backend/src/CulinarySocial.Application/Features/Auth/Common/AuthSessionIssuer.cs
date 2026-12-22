@@ -1,6 +1,7 @@
 using CulinarySocial.Application.Common.Interfaces;
 using CulinarySocial.Application.Common.Options;
 using CulinarySocial.Domain.Users;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 namespace CulinarySocial.Application.Features.Auth.Common;
@@ -11,9 +12,10 @@ internal sealed class AuthSessionIssuer(
     IJwtTokenService jwtTokenService,
     IOpaqueTokenService opaqueTokenService,
     IOptions<JwtOptions> jwtOptions,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    AvatarUrlResolver avatars)
 {
-    public (AuthResult Result, RefreshToken Entity) Issue(User user)
+    public async Task<(AuthResult Result, RefreshToken Entity)> IssueAsync(User user, CancellationToken cancellationToken)
     {
         var refreshToken = opaqueTokenService.Generate();
         var expiresAt = timeProvider.GetUtcNow().AddDays(jwtOptions.Value.RefreshTokenDays);
@@ -25,8 +27,23 @@ internal sealed class AuthSessionIssuer(
             jwtTokenService.CreateAccessToken(user),
             refreshToken,
             expiresAt,
-            UserResponse.From(user));
+            UserResponse.From(user, await avatars.GetAsync(user.AvatarId, cancellationToken)));
 
         return (result, entity);
+    }
+}
+
+/// <summary>Публічна адреса аватара за його MediaId (для /me, входу, профілю).</summary>
+internal sealed class AvatarUrlResolver(IApplicationDbContext db, IFileStorage fileStorage)
+{
+    public async Task<string?> GetAsync(Guid? avatarId, CancellationToken cancellationToken)
+    {
+        if (avatarId is not { } id)
+        {
+            return null;
+        }
+
+        var path = await db.MediaFiles.AsNoTracking().Where(m => m.Id == id).Select(m => m.Path).FirstOrDefaultAsync(cancellationToken);
+        return path is null ? null : fileStorage.GetPublicUrl(path);
     }
 }

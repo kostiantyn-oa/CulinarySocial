@@ -8,7 +8,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CulinarySocial.Application.Features.Auth.Login;
 
-public sealed record LoginCommand(string Email, string Password) : IRequest<AuthResult>;
+/// <param name="RestoreAccount">true — користувач погодився відновити видалений акаунт (діє 30 днів)</param>
+public sealed record LoginCommand(string Email, string Password, bool RestoreAccount = false) : IRequest<AuthResult>;
 
 public sealed class LoginCommandValidator : AbstractValidator<LoginCommand>
 {
@@ -51,14 +52,14 @@ internal sealed class LoginCommandHandler(
             throw new UnauthorizedException(InvalidCredentials);
         }
 
-        AccountStatusGuard.EnsureCanSignIn(user, timeProvider.GetUtcNow());
+        AccountStatusGuard.EnsureCanSignIn(user, timeProvider.GetUtcNow(), request.RestoreAccount);
 
         if (check == PasswordCheckResult.SuccessRehashNeeded)
         {
             user.SetPasswordHash(passwordHasher.Hash(request.Password));
         }
 
-        var (result, _) = sessionIssuer.Issue(user);
+        var (result, _) = await sessionIssuer.IssueAsync(user, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         return result;
     }

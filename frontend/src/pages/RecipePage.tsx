@@ -10,6 +10,8 @@ import { Link as RouterLink, useParams } from 'react-router-dom'
 import { getErrorMessage, getProblem } from '../api/problem'
 import { recipesApi } from '../api/recipes'
 import { useDocumentTitle } from '../app/useDocumentTitle'
+import { CommentsSection } from '../features/comments/CommentsSection'
+import { DietProfileBanner } from '../features/recipes/page/DietProfileBanner'
 import { IngredientsPanel } from '../features/recipes/page/IngredientsPanel'
 import { RecipeGallery } from '../features/recipes/page/RecipeGallery'
 import { RecipeHeader } from '../features/recipes/page/RecipeHeader'
@@ -17,9 +19,10 @@ import { RelatedRecipes } from '../features/recipes/page/RelatedRecipes'
 import { RichTextBlock } from '../features/recipes/page/RichTextBlock'
 import { StepsList } from '../features/recipes/page/StepsList'
 import { VideoEmbed } from '../features/recipes/page/VideoEmbed'
+import { ReviewsSection } from '../features/reviews/ReviewsSection'
 
 /**
- * Сторінка рецепта. Соціальні блоки (лайк, збереження, підписка, відгуки, коментарі) — етап 5,
+ * Сторінка рецепта. Збереження в колекцію й список покупок — етап 6,
  * Culinary Assistant — етап 7, «Входить у сети меню» — етап 8, режим готування — етап 11.
  */
 export default function RecipePage() {
@@ -84,6 +87,8 @@ export default function RecipePage() {
         </Alert>
       )}
 
+      <DietProfileBanner recipe={recipe} />
+
       <Grid container spacing={4}>
         <Grid size={{ xs: 12, md: 6 }}>
           <RecipeGallery key={recipe.id} cover={recipe.cover} gallery={recipe.gallery} title={recipe.title} />
@@ -113,6 +118,9 @@ export default function RecipePage() {
           </Stack>
         </Grid>
       </Grid>
+
+      {recipe.status === 'Published' && <ReviewsSection key={recipe.id} recipe={recipe} />}
+      {recipe.status === 'Published' && <CommentsSection key={`c-${recipe.id}`} target={{ recipeId: recipe.id }} />}
 
       <RelatedRecipes title={`Більше від ${recipe.author.displayName}`} recipes={authorRecipes} showAuthor={false} />
       <RelatedRecipes title="Схожі рецепти" recipes={similarRecipes} />

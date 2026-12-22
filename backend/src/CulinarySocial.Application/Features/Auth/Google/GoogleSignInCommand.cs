@@ -9,7 +9,8 @@ using Microsoft.EntityFrameworkCore;
 namespace CulinarySocial.Application.Features.Auth.Google;
 
 /// <summary>Вхід через Google: фронтенд отримує ID-токен від Google і передає його сюди.</summary>
-public sealed record GoogleSignInCommand(string IdToken) : IRequest<AuthResult>;
+/// <param name="RestoreAccount">true — користувач погодився відновити видалений акаунт (діє 30 днів)</param>
+public sealed record GoogleSignInCommand(string IdToken, bool RestoreAccount = false) : IRequest<AuthResult>;
 
 public sealed class GoogleSignInCommandValidator : AbstractValidator<GoogleSignInCommand>
 {
@@ -76,9 +77,9 @@ internal sealed class GoogleSignInCommandHandler(
             }
         }
 
-        AccountStatusGuard.EnsureCanSignIn(user, now);
+        AccountStatusGuard.EnsureCanSignIn(user, now, request.RestoreAccount);
 
-        var (result, _) = sessionIssuer.Issue(user);
+        var (result, _) = await sessionIssuer.IssueAsync(user, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
 
         return result with { IsNewUser = isNewUser };

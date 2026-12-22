@@ -41,6 +41,7 @@ export function ActiveFilters({ filters, onChange }: Props) {
     ...(filters.minRating ? [{ key: 'rating', label: `Рейтинг від ${filters.minRating}`, remove: { minRating: null } }] : []),
     ...(filters.verifiedOnly ? [{ key: 'verified', label: 'Верифіковані кухарі', remove: { verifiedOnly: false } }] : []),
     ...(filters.signatureOnly ? [{ key: 'signature', label: 'Фірмові', remove: { signatureOnly: false } }] : []),
+    ...(filters.useDietProfile ? [{ key: 'diet-profile', label: 'Мій харчовий профіль', remove: { useDietProfile: false } }] : []),
   ]
 
   if (chips.length === 0) return null

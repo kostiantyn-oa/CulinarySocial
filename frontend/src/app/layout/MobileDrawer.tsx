@@ -32,6 +32,7 @@ export function MobileDrawer({ open, onClose, user, isChef }: MobileDrawerProps)
       <Box sx={{ width: 300, p: 2 }} role="navigation" aria-label="Головне меню">
         <HeaderSearch onSubmitted={onClose} />
         <List>
+          {user && navItem('/feed', 'Стрічка')}
           {navItem(ASSISTANT_LINK.to, ASSISTANT_LINK.label)}
           {SECTION_LINKS.map((link) => navItem(link.to, link.label))}
         </List>

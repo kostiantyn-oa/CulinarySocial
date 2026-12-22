@@ -57,6 +57,8 @@ export function Header() {
                   color: 'text.secondary',
                   position: 'relative',
                   '&:hover': { color: 'text.primary' },
+                  whiteSpace: 'nowrap', // «Сети меню» не переноситься на ноутбуках
+                  flexShrink: 0,
                   // активний розділ: основний колір тексту + лінія акцентом знизу
                   '&.active': { color: 'text.primary' },
                   '&.active::after': {
@@ -75,7 +77,7 @@ export function Header() {
             ))}
           </Box>
 
-          <Box sx={{ flexGrow: 1, maxWidth: 560, display: { xs: 'none', md: 'block' } }}>
+          <Box sx={{ flexGrow: 1, minWidth: 140, maxWidth: 560, display: { xs: 'none', md: 'block' } }}>
             <HeaderSearch />
           </Box>
 
@@ -85,7 +87,7 @@ export function Header() {
             component={RouterLink}
             to={ASSISTANT_LINK.to}
             startIcon={<AutoAwesomeOutlined />}
-            sx={{ display: { xs: 'none', md: 'inline-flex' } }}
+            sx={{ display: { xs: 'none', md: 'inline-flex' }, whiteSpace: 'nowrap', flexShrink: 0 }}
           >
             {ASSISTANT_LINK.label}
           </Button>

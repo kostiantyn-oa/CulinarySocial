@@ -9,9 +9,12 @@ import { useForm } from 'react-hook-form'
 import { Navigate, Link as RouterLink, useNavigate, useSearchParams } from 'react-router-dom'
 import { applyFieldErrors, getErrorMessage } from '../api/problem'
 import { muiField } from '../components/form/muiField'
+import { useNotify } from '../components/notify/useNotify'
 import { AuthCard } from '../features/auth/components/AuthCard'
 import { GoogleSignInButton } from '../features/auth/components/GoogleSignInButton'
 import { PasswordField } from '../features/auth/components/PasswordField'
+import { RestoreAccountDialog } from '../features/auth/components/RestoreAccountDialog'
+import { getRestoreUntil } from '../features/auth/restoreAccount'
 import { safeReturnUrl } from '../features/auth/safeReturnUrl'
 import { useAuth } from '../features/auth/useAuth'
 
@@ -26,6 +29,10 @@ export default function LoginPage() {
   const [searchParams] = useSearchParams()
   const returnUrl = safeReturnUrl(searchParams.get('returnUrl'))
   const [formError, setFormError] = useState<string | null>(null)
+  const notify = useNotify()
+  // Вхід у видалений акаунт: питаємо, чи відновити (дані форми чекають на відповідь)
+  const [restore, setRestore] = useState<{ values: LoginForm; until: string } | null>(null)
+  const [restoring, setRestoring] = useState(false)
 
   const {
     register,
@@ -44,11 +51,29 @@ export default function LoginPage() {
       await login(values)
       navigate(returnUrl, { replace: true })
     } catch (error) {
-      if (!applyFieldErrors(error, setError, ['email', 'password'])) {
+      const until = getRestoreUntil(error)
+      if (until) {
+        setRestore({ values, until })
+      } else if (!applyFieldErrors(error, setError, ['email', 'password'])) {
         setFormError(getErrorMessage(error))
       }
     }
   })
+
+  const confirmRestore = async () => {
+    if (!restore) return
+    setRestoring(true)
+    try {
+      await login({ ...restore.values, restoreAccount: true })
+      notify('Акаунт відновлено. З поверненням!', { severity: 'success' })
+      navigate(returnUrl, { replace: true })
+    } catch (error) {
+      setFormError(getErrorMessage(error))
+    } finally {
+      setRestoring(false)
+      setRestore(null)
+    }
+  }
 
   const registerLink = `/register${returnUrl !== '/' ? `?returnUrl=${encodeURIComponent(returnUrl)}` : ''}`
 
@@ -94,6 +119,13 @@ export default function LoginPage() {
 
         <GoogleSignInButton mode="signin" returnUrl={returnUrl} />
       </Stack>
+
+      <RestoreAccountDialog
+        restoreUntil={restore?.until ?? null}
+        busy={restoring}
+        onConfirm={() => void confirmRestore()}
+        onCancel={() => setRestore(null)}
+      />
     </AuthCard>
   )
 }

@@ -24,6 +24,78 @@ namespace CulinarySocial.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("CulinarySocial.Domain.Comments.Comment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("BlogPostId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsEdited")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("MenuSetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("RecipeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParentId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("RecipeId", "ParentId", "CreatedAt");
+
+                    b.ToTable("Comments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Comments_SingleTarget", "num_nonnulls(\"RecipeId\", \"BlogPostId\", \"MenuSetId\") = 1");
+                        });
+                });
+
+            modelBuilder.Entity("CulinarySocial.Domain.Comments.CommentLike", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CommentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId", "CommentId");
+
+                    b.HasIndex("CommentId");
+
+                    b.ToTable("CommentLikes", (string)null);
+                });
+
             modelBuilder.Entity("CulinarySocial.Domain.Dictionaries.Allergen", b =>
                 {
                     b.Property<Guid>("Id")
@@ -534,6 +606,24 @@ namespace CulinarySocial.Infrastructure.Persistence.Migrations
                     b.ToTable("RecipeIngredientGroups", (string)null);
                 });
 
+            modelBuilder.Entity("CulinarySocial.Domain.Recipes.RecipeLike", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RecipeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId", "RecipeId");
+
+                    b.HasIndex("RecipeId", "CreatedAt");
+
+                    b.ToTable("RecipeLikes", (string)null);
+                });
+
             modelBuilder.Entity("CulinarySocial.Domain.Recipes.RecipeStep", b =>
                 {
                     b.Property<Guid>("Id")
@@ -580,6 +670,81 @@ namespace CulinarySocial.Infrastructure.Persistence.Migrations
                     b.ToTable("RecipeTags", (string)null);
                 });
 
+            modelBuilder.Entity("CulinarySocial.Domain.Reviews.Review", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("AdaptationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AuthorReply")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset?>("AuthorReplyAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsAuthorsChoice")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("RecipeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("RecipeId", "CreatedAt");
+
+                    b.HasIndex("RecipeId", "UserId")
+                        .IsUnique()
+                        .HasFilter("\"DeletedAt\" IS NULL");
+
+                    b.ToTable("Reviews", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Reviews_Rating", "\"Rating\" BETWEEN 1 AND 5");
+                        });
+                });
+
+            modelBuilder.Entity("CulinarySocial.Domain.Reviews.ReviewPhoto", b =>
+                {
+                    b.Property<Guid>("ReviewId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("MediaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ReviewId", "MediaId");
+
+                    b.HasIndex("MediaId");
+
+                    b.ToTable("ReviewPhotos", (string)null);
+                });
+
             modelBuilder.Entity("CulinarySocial.Domain.Users.EmailToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -615,6 +780,27 @@ namespace CulinarySocial.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId", "Type");
 
                     b.ToTable("EmailTokens", (string)null);
+                });
+
+            modelBuilder.Entity("CulinarySocial.Domain.Users.Follow", b =>
+                {
+                    b.Property<Guid>("FollowerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("FolloweeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("FollowerId", "FolloweeId");
+
+                    b.HasIndex("FolloweeId", "CreatedAt");
+
+                    b.ToTable("Follows", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Follows_NotSelf", "\"FollowerId\" <> \"FolloweeId\"");
+                        });
                 });
 
             modelBuilder.Entity("CulinarySocial.Domain.Users.RefreshToken", b =>
@@ -660,6 +846,9 @@ namespace CulinarySocial.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("AnonymizedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid?>("AvatarId")
                         .HasColumnType("uuid");
 
@@ -675,6 +864,9 @@ namespace CulinarySocial.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(100)");
 
                     b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("DeactivatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("DisplayName")
@@ -715,6 +907,9 @@ namespace CulinarySocial.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("AvatarId");
 
+                    b.HasIndex("DeactivatedAt")
+                        .HasFilter("\"DeactivatedAt\" IS NOT NULL");
+
                     b.HasIndex("Email")
                         .IsUnique();
 
@@ -725,6 +920,50 @@ namespace CulinarySocial.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Users", (string)null);
+                });
+
+            modelBuilder.Entity("CulinarySocial.Domain.Users.UserAllergen", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AllergenId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("UserId", "AllergenId");
+
+                    b.HasIndex("AllergenId");
+
+                    b.ToTable("UserAllergens", (string)null);
+                });
+
+            modelBuilder.Entity("CulinarySocial.Domain.Users.UserDiet", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Diet")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("UserId", "Diet");
+
+                    b.ToTable("UserDiets", (string)null);
+                });
+
+            modelBuilder.Entity("CulinarySocial.Domain.Users.UserDislikedIngredient", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("IngredientId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("UserId", "IngredientId");
+
+                    b.HasIndex("IngredientId");
+
+                    b.ToTable("UserDislikedIngredients", (string)null);
                 });
 
             modelBuilder.Entity("CulinarySocial.Domain.Users.UserRole", b =>
@@ -741,6 +980,45 @@ namespace CulinarySocial.Infrastructure.Persistence.Migrations
                     b.ToTable("UserRoles", (string)null);
                 });
 
+            modelBuilder.Entity("CulinarySocial.Domain.Users.UserSettings", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AccentColor")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("ThemeMode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("UserSettings", (string)null);
+                });
+
+            modelBuilder.Entity("CulinarySocial.Domain.Users.UserSocialLink", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Type")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.HasKey("UserId", "Type");
+
+                    b.ToTable("UserSocialLinks", (string)null);
+                });
+
             modelBuilder.Entity("IngredientAllergens", b =>
                 {
                     b.Property<Guid>("IngredientId")
@@ -754,6 +1032,40 @@ namespace CulinarySocial.Infrastructure.Persistence.Migrations
                     b.HasIndex("AllergenId");
 
                     b.ToTable("IngredientAllergens");
+                });
+
+            modelBuilder.Entity("CulinarySocial.Domain.Comments.Comment", b =>
+                {
+                    b.HasOne("CulinarySocial.Domain.Comments.Comment", null)
+                        .WithMany()
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("CulinarySocial.Domain.Recipes.Recipe", null)
+                        .WithMany()
+                        .HasForeignKey("RecipeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("CulinarySocial.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CulinarySocial.Domain.Comments.CommentLike", b =>
+                {
+                    b.HasOne("CulinarySocial.Domain.Comments.Comment", null)
+                        .WithMany()
+                        .HasForeignKey("CommentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CulinarySocial.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CulinarySocial.Domain.Dictionaries.Ingredient", b =>
@@ -851,6 +1163,21 @@ namespace CulinarySocial.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("CulinarySocial.Domain.Recipes.RecipeLike", b =>
+                {
+                    b.HasOne("CulinarySocial.Domain.Recipes.Recipe", null)
+                        .WithMany()
+                        .HasForeignKey("RecipeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CulinarySocial.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("CulinarySocial.Domain.Recipes.RecipeStep", b =>
                 {
                     b.HasOne("CulinarySocial.Domain.Media.MediaFile", null)
@@ -880,11 +1207,56 @@ namespace CulinarySocial.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("CulinarySocial.Domain.Reviews.Review", b =>
+                {
+                    b.HasOne("CulinarySocial.Domain.Recipes.Recipe", null)
+                        .WithMany()
+                        .HasForeignKey("RecipeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CulinarySocial.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CulinarySocial.Domain.Reviews.ReviewPhoto", b =>
+                {
+                    b.HasOne("CulinarySocial.Domain.Media.MediaFile", null)
+                        .WithMany()
+                        .HasForeignKey("MediaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CulinarySocial.Domain.Reviews.Review", null)
+                        .WithMany("Photos")
+                        .HasForeignKey("ReviewId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("CulinarySocial.Domain.Users.EmailToken", b =>
                 {
                     b.HasOne("CulinarySocial.Domain.Users.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CulinarySocial.Domain.Users.Follow", b =>
+                {
+                    b.HasOne("CulinarySocial.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("FolloweeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CulinarySocial.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("FollowerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -906,10 +1278,67 @@ namespace CulinarySocial.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
                 });
 
+            modelBuilder.Entity("CulinarySocial.Domain.Users.UserAllergen", b =>
+                {
+                    b.HasOne("CulinarySocial.Domain.Dictionaries.Allergen", null)
+                        .WithMany()
+                        .HasForeignKey("AllergenId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CulinarySocial.Domain.Users.User", null)
+                        .WithMany("Allergens")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CulinarySocial.Domain.Users.UserDiet", b =>
+                {
+                    b.HasOne("CulinarySocial.Domain.Users.User", null)
+                        .WithMany("Diets")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CulinarySocial.Domain.Users.UserDislikedIngredient", b =>
+                {
+                    b.HasOne("CulinarySocial.Domain.Dictionaries.Ingredient", null)
+                        .WithMany()
+                        .HasForeignKey("IngredientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CulinarySocial.Domain.Users.User", null)
+                        .WithMany("DislikedIngredients")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("CulinarySocial.Domain.Users.UserRole", b =>
                 {
                     b.HasOne("CulinarySocial.Domain.Users.User", null)
                         .WithMany("Roles")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CulinarySocial.Domain.Users.UserSettings", b =>
+                {
+                    b.HasOne("CulinarySocial.Domain.Users.User", null)
+                        .WithOne()
+                        .HasForeignKey("CulinarySocial.Domain.Users.UserSettings", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CulinarySocial.Domain.Users.UserSocialLink", b =>
+                {
+                    b.HasOne("CulinarySocial.Domain.Users.User", null)
+                        .WithMany("SocialLinks")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -946,9 +1375,22 @@ namespace CulinarySocial.Infrastructure.Persistence.Migrations
                     b.Navigation("Ingredients");
                 });
 
+            modelBuilder.Entity("CulinarySocial.Domain.Reviews.Review", b =>
+                {
+                    b.Navigation("Photos");
+                });
+
             modelBuilder.Entity("CulinarySocial.Domain.Users.User", b =>
                 {
+                    b.Navigation("Allergens");
+
+                    b.Navigation("Diets");
+
+                    b.Navigation("DislikedIngredients");
+
                     b.Navigation("Roles");
+
+                    b.Navigation("SocialLinks");
                 });
 #pragma warning restore 612, 618
         }

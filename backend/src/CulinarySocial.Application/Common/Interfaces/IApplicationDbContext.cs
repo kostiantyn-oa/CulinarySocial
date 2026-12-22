@@ -1,6 +1,8 @@
+using CulinarySocial.Domain.Comments;
 using CulinarySocial.Domain.Dictionaries;
 using CulinarySocial.Domain.Media;
 using CulinarySocial.Domain.Recipes;
+using CulinarySocial.Domain.Reviews;
 using CulinarySocial.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,6 +18,13 @@ public interface IApplicationDbContext
     DbSet<UserRole> UserRoles { get; }
     DbSet<RefreshToken> RefreshTokens { get; }
     DbSet<EmailToken> EmailTokens { get; }
+    DbSet<UserSettings> UserSettings { get; }
+    DbSet<Follow> Follows { get; }
+    DbSet<RecipeLike> RecipeLikes { get; }
+    DbSet<Review> Reviews { get; }
+    DbSet<Comment> Comments { get; }
+    DbSet<CommentLike> CommentLikes { get; }
+    DbSet<ReviewPhoto> ReviewPhotos { get; }
 
     DbSet<Ingredient> Ingredients { get; }
     DbSet<IngredientCategory> IngredientCategories { get; }

@@ -12,6 +12,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { recipesApi } from '../../../api/recipes'
 import type { RecipeDetailDto, ScaledIngredientDto } from '../../../api/types'
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
+import { plural } from '../../../lib/plural'
 import { formatAmount, formatNumber } from './format'
 
 const MIN_SERVINGS = 1
@@ -164,11 +165,4 @@ export function IngredientsPanel({ recipe }: { recipe: RecipeDetailDto }) {
   )
 }
 
-/** 1 порція, 2 порції, 5 порцій */
-function servingsWord(n: number) {
-  const mod10 = n % 10
-  const mod100 = n % 100
-  if (mod10 === 1 && mod100 !== 11) return 'порція'
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'порції'
-  return 'порцій'
-}
+const servingsWord = (n: number) => plural(n, ['порція', 'порції', 'порцій'])

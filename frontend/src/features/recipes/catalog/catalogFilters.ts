@@ -37,6 +37,8 @@ export interface CatalogFilters {
   minRating: number | null
   verifiedOnly: boolean
   signatureOnly: boolean
+  /** «Врахувати мій харчовий профіль» (лише для авторизованих) */
+  useDietProfile: boolean
   sort: RecipeSort | ''
   page: number
 }
@@ -72,6 +74,7 @@ export function parseFilters(params: URLSearchParams): CatalogFilters {
     minRating: positive(params.get('minRating')),
     verifiedOnly: params.get('verifiedOnly') === 'true',
     signatureOnly: params.get('signatureOnly') === 'true',
+    useDietProfile: params.get('useDietProfile') === 'true',
     sort: SORTS.includes(sort as RecipeSort) ? (sort as RecipeSort) : '',
     page: Math.floor(positive(params.get('page')) ?? 1),
   }
@@ -97,6 +100,7 @@ export function toSearchParams(filters: CatalogFilters): URLSearchParams {
   set('minRating', filters.minRating)
   set('verifiedOnly', filters.verifiedOnly)
   set('signatureOnly', filters.signatureOnly)
+  set('useDietProfile', filters.useDietProfile)
   set('sort', filters.sort)
   if (filters.page > 1) params.set('page', String(filters.page))
   return params
@@ -117,6 +121,7 @@ export function toApiParams(filters: CatalogFilters): RecipeCatalogParams {
     minRating: filters.minRating ?? undefined,
     verifiedOnly: filters.verifiedOnly || undefined,
     signatureOnly: filters.signatureOnly || undefined,
+    useDietProfile: filters.useDietProfile || undefined,
     sort: filters.sort || undefined,
     page: filters.page,
     pageSize: PAGE_SIZE,
@@ -134,7 +139,8 @@ export function countActive(f: CatalogFilters): number {
     f.exclude.length +
     (f.minRating ? 1 : 0) +
     (f.verifiedOnly ? 1 : 0) +
-    (f.signatureOnly ? 1 : 0)
+    (f.signatureOnly ? 1 : 0) +
+    (f.useDietProfile ? 1 : 0)
   )
 }
 

@@ -61,7 +61,7 @@ internal sealed class RefreshSessionCommandHandler(
 
         AccountStatusGuard.EnsureCanSignIn(user, now);
 
-        var (result, newToken) = sessionIssuer.Issue(user);
+        var (result, newToken) = await sessionIssuer.IssueAsync(user, cancellationToken);
         stored.Revoke(now, newToken.Id);
 
         await db.SaveChangesAsync(cancellationToken);

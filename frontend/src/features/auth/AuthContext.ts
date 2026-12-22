@@ -11,10 +11,12 @@ export interface AuthContextValue {
   user: CurrentUser | null
   login: (body: LoginRequest) => Promise<AuthResponse>
   register: (body: RegisterRequest) => Promise<AuthResponse>
-  googleSignIn: (idToken: string) => Promise<AuthResponse>
+  googleSignIn: (idToken: string, restoreAccount?: boolean) => Promise<AuthResponse>
   logout: () => Promise<void>
   /** Перечитати користувача з сервера (наприклад, після підтвердження email). */
   reloadUser: () => Promise<void>
+  /** Підставити користувача з відповіді (зміна email, Google) без зайвого запиту */
+  setUser: (user: CurrentUser) => void
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)

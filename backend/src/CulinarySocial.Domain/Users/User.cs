@@ -9,6 +9,10 @@ namespace CulinarySocial.Domain.Users;
 public sealed class User : AuditableEntity
 {
     private readonly List<UserRole> _roles = [];
+    private readonly List<UserSocialLink> _socialLinks = [];
+    private readonly List<UserAllergen> _allergens = [];
+    private readonly List<UserDiet> _diets = [];
+    private readonly List<UserDislikedIngredient> _dislikedIngredients = [];
 
     private User() { } // для EF Core
 
@@ -32,8 +36,16 @@ public sealed class User : AuditableEntity
     public string? City { get; private set; }
     public UserStatus Status { get; private set; } = UserStatus.Active;
     public DateTimeOffset? BlockedUntil { get; private set; }
+    /// <summary>Коли користувач видалив акаунт (відлік 30 днів на відновлення)</summary>
+    public DateTimeOffset? DeactivatedAt { get; private set; }
+    /// <summary>Коли персональні дані остаточно знеособлено (після 30 днів)</summary>
+    public DateTimeOffset? AnonymizedAt { get; private set; }
 
     public IReadOnlyCollection<UserRole> Roles => _roles.AsReadOnly();
+    public IReadOnlyCollection<UserSocialLink> SocialLinks => _socialLinks.AsReadOnly();
+    public IReadOnlyCollection<UserAllergen> Allergens => _allergens.AsReadOnly();
+    public IReadOnlyCollection<UserDiet> Diets => _diets.AsReadOnly();
+    public IReadOnlyCollection<UserDislikedIngredient> DislikedIngredients => _dislikedIngredients.AsReadOnly();
 
     public bool HasPassword => PasswordHash is not null;
 
@@ -69,8 +81,11 @@ public sealed class User : AuditableEntity
 
     public void ConfirmEmail() => EmailConfirmed = true;
 
-    /// <summary>Прив'язка Google (зокрема злиття з наявним акаунтом за підтвердженим email).</summary>
-    public void LinkGoogle(string googleId)
+    /// <summary>
+    /// Прив'язка Google (злиття за підтвердженим email або з налаштувань).
+    /// confirmsEmail = false, якщо пошта в Google інша, ніж в акаунті: тоді наш email лишається непідтвердженим.
+    /// </summary>
+    public void LinkGoogle(string googleId, bool confirmsEmail = true)
     {
         if (string.IsNullOrWhiteSpace(googleId))
         {
@@ -78,7 +93,10 @@ public sealed class User : AuditableEntity
         }
 
         GoogleId = googleId;
-        EmailConfirmed = true;
+        if (confirmsEmail)
+        {
+            EmailConfirmed = true;
+        }
     }
 
     public void UnlinkGoogle()
@@ -115,4 +133,174 @@ public sealed class User : AuditableEntity
 
     public bool IsBlocked(DateTimeOffset now)
         => Status == UserStatus.Blocked && (BlockedUntil is null || BlockedUntil > now);
+
+    // ---------- Профіль ----------
+
+    public void UpdateProfile(string displayName, string? bio, string? city)
+    {
+        var name = displayName.Trim();
+        if (name.Length == 0 || name.Length > UserConstraints.DisplayNameMaxLength)
+        {
+            throw new DomainException($"Ім'я — від 1 до {UserConstraints.DisplayNameMaxLength} символів.");
+        }
+
+        DisplayName = name;
+        Bio = Limit(bio, UserConstraints.BioMaxLength, "Біографія");
+        City = Limit(city, UserConstraints.CityMaxLength, "Місто");
+    }
+
+    public void SetAvatar(Guid? mediaId) => AvatarId = mediaId;
+
+    /// <summary>Посилання на соцмережі: по одному на тип, лише абсолютні http(s)-адреси.</summary>
+    public void SetSocialLinks(IReadOnlyCollection<(SocialLinkType Type, string Url)> links)
+    {
+        var normalized = new Dictionary<SocialLinkType, string>();
+        foreach (var (type, rawUrl) in links)
+        {
+            var url = rawUrl.Trim();
+            if (url.Length == 0)
+            {
+                continue;
+            }
+            if (url.Length > UserConstraints.SocialLinkUrlMaxLength
+                || !Uri.TryCreate(url, UriKind.Absolute, out var uri)
+                || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
+            {
+                throw new DomainException($"Некоректне посилання: {url}");
+            }
+            if (!normalized.TryAdd(type, url))
+            {
+                throw new DomainException($"Посилання {type} вказано двічі.");
+            }
+        }
+
+        _socialLinks.RemoveAll(l => !normalized.ContainsKey(l.Type));
+        foreach (var (type, url) in normalized)
+        {
+            var existing = _socialLinks.Find(l => l.Type == type);
+            if (existing is null)
+            {
+                _socialLinks.Add(new UserSocialLink(Id, type, url));
+            }
+            else
+            {
+                existing.SetUrl(url);
+            }
+        }
+    }
+
+    /// <summary>Харчовий профіль цілком: наявні рядки, що лишилися, не перестворюються.</summary>
+    public void SetDietProfile(IEnumerable<Guid> allergenIds, IEnumerable<Diet> diets, IEnumerable<Guid> dislikedIngredientIds)
+    {
+        var allergens = allergenIds.ToHashSet();
+        var dietSet = diets.ToHashSet();
+        var disliked = dislikedIngredientIds.ToHashSet();
+        if (disliked.Count > UserConstraints.MaxDislikedIngredients)
+        {
+            throw new DomainException($"Нелюбимих інгредієнтів — не більше {UserConstraints.MaxDislikedIngredients}.");
+        }
+
+        Sync(_allergens, allergens, a => a.AllergenId, id => new UserAllergen(Id, id));
+        Sync(_diets, dietSet, d => d.Diet, d => new UserDiet(Id, d));
+        Sync(_dislikedIngredients, disliked, i => i.IngredientId, id => new UserDislikedIngredient(Id, id));
+    }
+
+    /// <summary>Новий email треба підтвердити знову (публікація знову недоступна до підтвердження).</summary>
+    public void ChangeEmail(string email)
+    {
+        var normalized = NormalizeEmail(email);
+        if (normalized == Email)
+        {
+            return;
+        }
+
+        Email = normalized;
+        EmailConfirmed = false;
+    }
+
+    // ---------- Видалення акаунта ----------
+
+    public bool IsDeactivated => Status == UserStatus.Deactivated;
+
+    public bool CanBeRestored(DateTimeOffset now)
+        => IsDeactivated && AnonymizedAt is null && DeactivatedAt is { } at && now < at.AddDays(UserConstraints.RestoreDays);
+
+    /// <summary>Профіль і рецепти зникають із сайту; 30 днів акаунт можна відновити входом.</summary>
+    public void Deactivate(DateTimeOffset now)
+    {
+        if (IsBlocked(now))
+        {
+            throw new DomainException("Заблокований акаунт не можна видалити до завершення блокування.");
+        }
+        if (IsDeactivated)
+        {
+            return;
+        }
+
+        Status = UserStatus.Deactivated;
+        DeactivatedAt = now;
+    }
+
+    public void Restore(DateTimeOffset now)
+    {
+        if (!CanBeRestored(now))
+        {
+            throw new DomainException("Цей акаунт більше не можна відновити.");
+        }
+
+        Status = UserStatus.Active;
+        DeactivatedAt = null;
+    }
+
+    /// <summary>
+    /// Після 30 днів: персональні дані стираються, а відгуки й коментарі лишаються
+    /// з підписом «Видалений користувач». Email і @username звільняються для нових реєстрацій.
+    /// </summary>
+    public void Anonymize(DateTimeOffset now)
+    {
+        if (!IsDeactivated || AnonymizedAt is not null)
+        {
+            return;
+        }
+
+        var stamp = Id.ToString("N")[^16..];
+        Email = $"deleted-{stamp}@deleted.invalid";
+        UserName = $"deleted_{stamp}";
+        DisplayName = DeletedDisplayName;
+        PasswordHash = null;
+        GoogleId = null;
+        AvatarId = null;
+        Bio = null;
+        City = null;
+        _socialLinks.Clear();
+        _allergens.Clear();
+        _diets.Clear();
+        _dislikedIngredients.Clear();
+        AnonymizedAt = now;
+    }
+
+    public const string DeletedDisplayName = "Видалений користувач";
+
+    private static string? Limit(string? value, int maxLength, string field)
+    {
+        var trimmed = value?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            return null;
+        }
+        if (trimmed.Length > maxLength)
+        {
+            throw new DomainException($"{field} — не більше {maxLength} символів.");
+        }
+        return trimmed;
+    }
+
+    private static void Sync<TItem, TKey>(List<TItem> items, HashSet<TKey> wanted, Func<TItem, TKey> key, Func<TKey, TItem> create)
+    {
+        items.RemoveAll(i => !wanted.Contains(key(i)));
+        foreach (var value in wanted.Where(v => !items.Exists(i => EqualityComparer<TKey>.Default.Equals(key(i), v))))
+        {
+            items.Add(create(value));
+        }
+    }
 }

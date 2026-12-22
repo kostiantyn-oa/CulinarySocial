@@ -2,7 +2,10 @@ using System.Globalization;
 using CulinarySocial.Application.Common.Behaviors;
 using CulinarySocial.Application.Features.Auth.Common;
 using CulinarySocial.Application.Features.Auth.Google;
+using CulinarySocial.Application.Features.Comments;
+using CulinarySocial.Application.Features.Me;
 using CulinarySocial.Application.Features.Recipes.Common;
+using CulinarySocial.Application.Features.Reviews;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -38,12 +41,24 @@ public static class DependencyInjection
         services.AddScoped<AuthSessionIssuer>();
         services.AddScoped<EmailConfirmationService>();
         services.AddScoped<UserNameGenerator>();
+        services.AddScoped<AvatarUrlResolver>();
+
+        // Мій акаунт
+        services.AddScoped<MyProfileReader>();
+        services.AddScoped<DietProfileReader>();
 
         // Рецепти
         services.AddScoped<RecipeSlugGenerator>();
         services.AddScoped<RecipeContentWriter>();
         services.AddScoped<RecipeEditorReader>();
         services.AddScoped<RecipeCardLoader>();
+        services.AddScoped<RecipeCounters>();
+
+        // Відгуки
+        services.AddScoped<ReviewReader>();
+
+        // Коментарі
+        services.AddScoped<CommentReader>();
 
         return services;
     }

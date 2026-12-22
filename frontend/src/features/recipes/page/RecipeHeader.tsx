@@ -4,6 +4,7 @@ import ShareOutlined from '@mui/icons-material/ShareOutlined'
 import StarOutlined from '@mui/icons-material/StarOutlined'
 import VerifiedOutlined from '@mui/icons-material/VerifiedOutlined'
 import Avatar from '@mui/material/Avatar'
+import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
 import Link from '@mui/material/Link'
@@ -12,11 +13,14 @@ import Typography from '@mui/material/Typography'
 import { Link as RouterLink } from 'react-router-dom'
 import type { RecipeDetailDto } from '../../../api/types'
 import { useNotify } from '../../../components/notify/useNotify'
+import { FollowButton } from '../../users/FollowButton'
+import { ratingsLabel } from '../../reviews/reviewLabels'
 import { useAllergenNames } from '../../dictionaries/useDictionaries'
 import { DIFFICULTY_LABELS, dietLabels, formatMinutes } from '../labels'
 import { formatNumber } from './format'
+import { LikeButton } from './LikeButton'
 
-/** Шапка: назва, автор, параметри, мітки дієт і алергенів, дії (поділитися, друк, редагувати). */
+/** Шапка: назва, автор із «Підписатися», рейтинг, параметри, мітки дієт і алергенів, дії (лайк, поділитися, друк, редагувати). */
 export function RecipeHeader({ recipe }: { recipe: RecipeDetailDto }) {
   const notify = useNotify()
   const allergenName = useAllergenNames()
@@ -68,7 +72,7 @@ export function RecipeHeader({ recipe }: { recipe: RecipeDetailDto }) {
         </Typography>
       )}
 
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+      <Stack direction="row" spacing={1.5} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
         <Avatar variant="rounded" src={recipe.author.avatarUrl ?? undefined} alt="">
           {recipe.author.displayName.charAt(0).toUpperCase()}
         </Avatar>
@@ -84,15 +88,20 @@ export function RecipeHeader({ recipe }: { recipe: RecipeDetailDto }) {
             {recipe.publishedAt && ` · ${new Date(recipe.publishedAt).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' })}`}
           </Typography>
         </div>
+        {!recipe.isOwner && (
+          <Box sx={{ ml: { sm: 'auto' }, displayPrint: 'none' }}>
+            <FollowButton userId={recipe.author.id} isFollowing={recipe.isAuthorFollowedByMe} size="small" />
+          </Box>
+        )}
       </Stack>
 
       {recipe.ratingCount > 0 && (
-        <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
+        <Link href="#reviews" underline="hover" color="inherit" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, alignSelf: 'flex-start' }}>
           <StarOutlined color="warning" fontSize="small" />
-          <Typography variant="body2">
-            {formatNumber(recipe.ratingAverage)} · {recipe.ratingCount} відгуків
+          <Typography variant="body2" component="span">
+            {formatNumber(recipe.ratingAverage)} · {ratingsLabel(recipe.ratingCount)}
           </Typography>
-        </Stack>
+        </Link>
       )}
 
       <Stack
@@ -125,6 +134,7 @@ export function RecipeHeader({ recipe }: { recipe: RecipeDetailDto }) {
       )}
 
       <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', displayPrint: 'none' }}>
+        {recipe.status === 'Published' && <LikeButton recipe={recipe} />}
         <Button variant="outlined" startIcon={<ShareOutlined />} onClick={() => void share()}>
           Поділитися
         </Button>

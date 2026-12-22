@@ -9,6 +9,9 @@ import Stack from '@mui/material/Stack'
 import Switch from '@mui/material/Switch'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
+import Link from '@mui/material/Link'
+import { Link as RouterLink } from 'react-router-dom'
+import { useAuth } from '../../auth/useAuth'
 import type { Difficulty } from '../../../api/types'
 import { IngredientAutocomplete } from '../../dictionaries/IngredientAutocomplete'
 import { useDictionary } from '../../dictionaries/useDictionaries'
@@ -30,6 +33,7 @@ export function FiltersPanel({ filters, onChange }: FiltersPanelProps) {
   const { data: tags = [] } = useDictionary('tags')
   const { data: allergens = [] } = useDictionary('allergens')
   const ingredientName = useIngredientNames([...filters.include, ...filters.exclude])
+  const { user } = useAuth()
 
   const select = (label: string, value: string, options: { value: string; label: string }[], onSelect: (v: string) => void) => (
     <TextField select size="small" label={label} fullWidth value={value} onChange={(e) => onSelect(e.target.value)}>
@@ -44,6 +48,20 @@ export function FiltersPanel({ filters, onChange }: FiltersPanelProps) {
 
   return (
     <Stack spacing={2.5}>
+      {user && (
+        <Box>
+          <FormControlLabel
+            control={<Switch checked={filters.useDietProfile} onChange={(e) => onChange({ useDietProfile: e.target.checked })} />}
+            label="Врахувати мій харчовий профіль"
+          />
+          <Typography variant="caption" color="text.secondary" component="p" sx={{ pl: 6, mt: -0.5 }}>
+            Без ваших алергенів і нелюбимих інгредієнтів.{' '}
+            <Link component={RouterLink} to="/settings?tab=diet">
+              Налаштувати
+            </Link>
+          </Typography>
+        </Box>
+      )}
       {select('Категорія', filters.category, categories.map((c) => ({ value: c.slug, label: c.name })), (v) => onChange({ category: v }))}
       {select('Кухня', filters.cuisine, cuisines.map((c) => ({ value: c.slug, label: c.name })), (v) => onChange({ cuisine: v }))}
       {select(

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import AccessTimeOutlined from '@mui/icons-material/AccessTimeOutlined'
+import FavoriteBorderOutlined from '@mui/icons-material/FavoriteBorderOutlined'
 import RestaurantOutlined from '@mui/icons-material/RestaurantOutlined'
 import StarOutlined from '@mui/icons-material/StarOutlined'
 import VerifiedOutlined from '@mui/icons-material/VerifiedOutlined'
@@ -27,7 +28,7 @@ interface RecipeCardProps {
   showAuthor?: boolean
 }
 
-/** Картка рецепта: каталог, «Схожі», Студія; згодом стрічка, профіль, колекції. */
+/** Картка рецепта: каталог, «Схожі», Студія, профіль, стрічка, головна; згодом колекції. */
 export function RecipeCard({ recipe, href, badge, actions, showAuthor = true }: RecipeCardProps) {
   const diets = dietLabels(recipe)
 
@@ -82,6 +83,12 @@ export function RecipeCard({ recipe, href, badge, actions, showAuthor = true }: 
                   <Typography variant="body2">
                     {recipe.ratingAverage.toFixed(1)} ({recipe.ratingCount})
                   </Typography>
+                </Stack>
+              )}
+              {recipe.likesCount > 0 && (
+                <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
+                  <FavoriteBorderOutlined sx={{ fontSize: 16 }} />
+                  <Typography variant="body2">{recipe.likesCount}</Typography>
                 </Stack>
               )}
             </Stack>

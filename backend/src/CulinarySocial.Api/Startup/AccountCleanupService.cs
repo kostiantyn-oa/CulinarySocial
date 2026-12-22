@@ -1,0 +1,34 @@
+using CulinarySocial.Application.Features.Me;
+using MediatR;
+
+namespace CulinarySocial.Api.Startup;
+
+/// <summary>Раз на годину знеособлює акаунти, яким минуло 30 днів після видалення.</summary>
+internal sealed class AccountCleanupService(IServiceScopeFactory scopeFactory, ILogger<AccountCleanupService> logger) : BackgroundService
+{
+    private static readonly TimeSpan Interval = TimeSpan.FromHours(1);
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(Interval);
+        do
+        {
+            try
+            {
+                await using var scope = scopeFactory.CreateAsyncScope();
+                var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+                var count = await sender.Send(new AnonymizeExpiredAccountsCommand(), stoppingToken);
+                if (count > 0)
+                {
+                    logger.LogInformation("Знеособлено видалених акаунтів: {Count}", count);
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // помилка однієї спроби не зупиняє застосунок — повторимо за годину
+                logger.LogError(ex, "Не вдалося знеособити видалені акаунти.");
+            }
+        }
+        while (await timer.WaitForNextTickAsync(stoppingToken));
+    }
+}

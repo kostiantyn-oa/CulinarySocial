@@ -39,6 +39,7 @@ builder.Services
 // Усі помилки — у форматі ProblemDetails (RFC 9457)
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddHostedService<AccountCleanupService>(); // знеособлення акаунтів через 30 днів після видалення
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>

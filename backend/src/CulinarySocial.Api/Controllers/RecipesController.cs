@@ -6,6 +6,7 @@ using CulinarySocial.Application.Features.Recipes.GetRecipe;
 using CulinarySocial.Application.Features.Recipes.GetRecipeForEdit;
 using CulinarySocial.Application.Features.Recipes.GetRecipes;
 using CulinarySocial.Application.Features.Recipes.GetSimilarRecipes;
+using CulinarySocial.Application.Features.Recipes.LikeRecipe;
 using CulinarySocial.Application.Features.Recipes.PublishRecipe;
 using CulinarySocial.Application.Features.Recipes.ScaleRecipe;
 using CulinarySocial.Application.Features.Recipes.UpdateRecipe;
@@ -96,4 +97,18 @@ public sealed class RecipesController(ISender sender) : ControllerBase
         await sender.Send(new DeleteRecipeCommand(id), cancellationToken);
         return NoContent();
     }
+
+    /// <summary>Лайк («сподобалося») — ідемпотентно; повертає стан і актуальний лічильник.</summary>
+    [HttpPost("{id:guid}/like")]
+    [Authorize]
+    [ProducesResponseType<LikeStateDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<LikeStateDto>> Like(Guid id, CancellationToken cancellationToken)
+        => Ok(await sender.Send(new LikeRecipeCommand(id), cancellationToken));
+
+    [HttpDelete("{id:guid}/like")]
+    [Authorize]
+    [ProducesResponseType<LikeStateDto>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<LikeStateDto>> Unlike(Guid id, CancellationToken cancellationToken)
+        => Ok(await sender.Send(new UnlikeRecipeCommand(id), cancellationToken));
 }

@@ -24,4 +24,27 @@ internal static class AccountStatusGuard
             throw new ForbiddenAccessException("Акаунт деактивовано.");
         }
     }
+
+    /// <summary>
+    /// Вхід паролем або через Google: видалений акаунт протягом 30 днів відновлюється,
+    /// але лише за явної згоди (restore = true), інакше — 409, і фронтенд питає користувача.
+    /// </summary>
+    public static void EnsureCanSignIn(User user, DateTimeOffset now, bool restore)
+    {
+        if (user.IsDeactivated)
+        {
+            if (!user.CanBeRestored(now))
+            {
+                throw new ForbiddenAccessException("Акаунт видалено.");
+            }
+            if (!restore)
+            {
+                throw new AccountDeactivatedException(user.DeactivatedAt!.Value.AddDays(UserConstraints.RestoreDays));
+            }
+
+            user.Restore(now);
+        }
+
+        EnsureCanSignIn(user, now);
+    }
 }

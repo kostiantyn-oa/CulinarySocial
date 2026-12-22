@@ -4,6 +4,8 @@ import type { AuthResponse, UserResponse } from './types'
 export interface LoginRequest {
   email: string
   password: string
+  /** Згода відновити видалений акаунт (протягом 30 днів) */
+  restoreAccount?: boolean
 }
 
 export interface RegisterRequest {
@@ -17,7 +19,8 @@ export interface RegisterRequest {
 export const authApi = {
   login: (body: LoginRequest) => api.post<AuthResponse>('/auth/login', body).then((r) => r.data),
   register: (body: RegisterRequest) => api.post<AuthResponse>('/auth/register', body).then((r) => r.data),
-  google: (idToken: string) => api.post<AuthResponse>('/auth/google', { idToken }).then((r) => r.data),
+  google: (idToken: string, restoreAccount = false) =>
+    api.post<AuthResponse>('/auth/google', { idToken, restoreAccount }).then((r) => r.data),
   logout: () => api.post('/auth/logout').then(() => undefined),
   me: () => api.get<UserResponse>('/auth/me').then((r) => r.data),
   confirmEmail: (token: string) => api.post('/auth/confirm-email', { token }).then(() => undefined),

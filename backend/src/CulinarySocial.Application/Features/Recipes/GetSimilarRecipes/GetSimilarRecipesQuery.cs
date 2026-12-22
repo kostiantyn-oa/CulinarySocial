@@ -2,6 +2,7 @@ using CulinarySocial.Application.Common.Exceptions;
 using CulinarySocial.Application.Common.Interfaces;
 using CulinarySocial.Application.Features.Recipes.Common;
 using CulinarySocial.Domain.Recipes;
+using CulinarySocial.Domain.Users;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -47,6 +48,7 @@ internal sealed class GetSimilarRecipesQueryHandler(IApplicationDbContext db, IC
 
         var ids = await db.Recipes.AsNoTracking()
             .Where(r => r.Status == RecipeStatus.Published && r.Id != sourceId)
+            .Where(r => !db.Users.Any(u => u.Id == r.AuthorId && u.Status == UserStatus.Deactivated))
             .Select(r => new
             {
                 r.Id,

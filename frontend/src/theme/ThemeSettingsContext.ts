@@ -9,6 +9,11 @@ export interface ThemeSettings {
   setMode: (mode: ThemeMode) => void
   toggleMode: () => void
   setAccent: (accent: AccentColor) => void
+  /** 'system' — як у системі; інакше — явно обраний режим */
+  modePreference: ModePreference
+  setModePreference: (preference: ModePreference) => void
 }
+
+export type ModePreference = 'system' | ThemeMode
 
 export const ThemeSettingsContext = createContext<ThemeSettings | null>(null)

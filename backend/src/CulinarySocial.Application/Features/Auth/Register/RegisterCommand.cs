@@ -55,7 +55,7 @@ internal sealed class RegisterCommandHandler(
         db.Users.Add(user);
 
         var confirmationToken = await emailConfirmation.CreateTokenAsync(user, cancellationToken);
-        var (result, _) = sessionIssuer.Issue(user);
+        var (result, _) = await sessionIssuer.IssueAsync(user, cancellationToken);
 
         await db.SaveChangesAsync(cancellationToken);
         await emailConfirmation.SendAsync(user, confirmationToken, cancellationToken);

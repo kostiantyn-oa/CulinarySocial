@@ -34,6 +34,14 @@ internal sealed class GlobalExceptionHandler(
             UnauthorizedException unauthorized => Create(StatusCodes.Status401Unauthorized, "Потрібна автентифікація.", unauthorized.Message),
             NotFoundException notFound => Create(StatusCodes.Status404NotFound, "Не знайдено.", notFound.Message),
             ForbiddenAccessException forbidden => Create(StatusCodes.Status403Forbidden, "Доступ заборонено.", forbidden.Message),
+            // Видалений акаунт можна відновити: код і дата — для діалогу «Відновити акаунт?»
+            AccountDeactivatedException deactivated => new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "Акаунт видалено.",
+                Detail = deactivated.Message,
+                Extensions = { ["code"] = AccountDeactivatedException.Code, ["restoreUntil"] = deactivated.RestoreUntil },
+            },
             ConflictException conflict => Create(StatusCodes.Status409Conflict, "Конфлікт даних.", conflict.Message),
             _ => Create(StatusCodes.Status500InternalServerError, "Внутрішня помилка сервера.", null),
         };

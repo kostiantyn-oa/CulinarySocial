@@ -23,9 +23,11 @@ public sealed record RecipeIngredientGroupViewDto(Guid Id, string? Title, IReadO
 
 public sealed record RecipeStepViewDto(Guid Id, int Number, string Text, MediaRefDto? Image, int? TimerSeconds);
 
-/// <summary>Сторінка рецепта (/recipes/:slug). Соціальні поля (лайк, підписка, відгуки) додаються на етапі 5.</summary>
+/// <summary>Сторінка рецепта (/recipes/:slug). Відгуки — окремим запитом /api/recipes/{id}/reviews.</summary>
 /// <param name="YouTubeVideoId">Для вбудованого плеєра (youtube-nocookie.com/embed/{id})</param>
 /// <param name="IsOwner">Показати «Редагувати»</param>
+/// <param name="IsLikedByMe">Стан кнопки лайка (для гостя — false)</param>
+/// <param name="IsAuthorFollowedByMe">Стан «Підписатися» в картці автора</param>
 public sealed record RecipeDetailDto(
     Guid Id,
     string Slug,
@@ -62,4 +64,6 @@ public sealed record RecipeDetailDto(
     int Version,
     DateTimeOffset? PublishedAt,
     DateTimeOffset UpdatedAt,
-    bool IsOwner);
+    bool IsOwner,
+    bool IsLikedByMe,
+    bool IsAuthorFollowedByMe);

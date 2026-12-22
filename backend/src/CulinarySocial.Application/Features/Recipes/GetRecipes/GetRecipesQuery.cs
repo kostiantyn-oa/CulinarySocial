@@ -61,6 +61,11 @@ public sealed record GetRecipesQuery : IRequest<PagedResult<RecipeCardDto>>
     public bool SignatureOnly { get; init; }
     /// <summary>@username автора («Більше від автора»)</summary>
     public string? Author { get; init; }
+    /// <summary>
+    /// «Врахувати мій харчовий профіль»: додає мої алергени до «без алергенів», мої дієти — до дієт,
+    /// нелюбимі інгредієнти — до «не містить». Для гостя ігнорується.
+    /// </summary>
+    public bool UseDietProfile { get; init; }
     /// <summary>За замовчуванням: Relevance, якщо є q, інакше Newest</summary>
     public RecipeSort? Sort { get; init; }
     public int Page { get; init; } = 1;
@@ -88,14 +93,28 @@ public sealed class GetRecipesQueryValidator : AbstractValidator<GetRecipesQuery
     }
 }
 
-internal sealed class GetRecipesQueryHandler(IApplicationDbContext db, IRecipeTextSearch textSearch, RecipeCardLoader loader)
+internal sealed class GetRecipesQueryHandler(
+    IApplicationDbContext db,
+    IRecipeTextSearch textSearch,
+    RecipeCardLoader loader,
+    ICurrentUser currentUser)
     : IRequestHandler<GetRecipesQuery, PagedResult<RecipeCardDto>>
 {
     public async Task<PagedResult<RecipeCardDto>> Handle(GetRecipesQuery request, CancellationToken cancellationToken)
     {
+        if (request.UseDietProfile && currentUser.UserId is { } userId)
+        {
+            request = await WithDietProfileAsync(request, userId, cancellationToken);
+        }
+
         var text = string.IsNullOrWhiteSpace(request.Q) ? null : request.Q.Trim();
 
-        var query = ApplyFilters(db.Recipes.AsNoTracking().Where(r => r.Status == RecipeStatus.Published), request);
+        var query = ApplyFilters(
+            db.Recipes.AsNoTracking()
+                .Where(r => r.Status == RecipeStatus.Published)
+                // рецепти видалених акаунтів зникають із сайту одразу (30 днів на відновлення)
+                .Where(r => !db.Users.Any(u => u.Id == r.AuthorId && u.Status == UserStatus.Deactivated)),
+            request);
         if (text is not null)
         {
             query = textSearch.Filter(query, db.Ingredients, text);
@@ -114,6 +133,26 @@ internal sealed class GetRecipesQueryHandler(IApplicationDbContext db, IRecipeTe
 
         var items = await loader.LoadAsync(ids, cancellationToken);
         return new PagedResult<RecipeCardDto>(items, request.Page, request.PageSize, total);
+    }
+
+    /// <summary>Харчовий профіль — це ті самі фільтри каталогу, лише взяті з налаштувань користувача.</summary>
+    private async Task<GetRecipesQuery> WithDietProfileAsync(GetRecipesQuery request, Guid userId, CancellationToken cancellationToken)
+    {
+        var allergenSlugs = await db.Allergens
+            .Where(a => db.Users.Any(u => u.Id == userId && u.Allergens.Any(ua => ua.AllergenId == a.Id)))
+            .Select(a => a.Slug)
+            .ToListAsync(cancellationToken);
+        var diets = await db.Users.Where(u => u.Id == userId).SelectMany(u => u.Diets).Select(d => d.Diet).ToListAsync(cancellationToken);
+        var disliked = await db.Users.Where(u => u.Id == userId).SelectMany(u => u.DislikedIngredients).Select(i => i.IngredientId)
+            .ToListAsync(cancellationToken);
+
+        return request with
+        {
+            WithoutAllergens = [.. request.WithoutAllergens.Union(allergenSlugs)],
+            Diet = [.. request.Diet.Union(diets.Select(d => Enum.Parse<DietFilter>(d.ToString())))],
+            // «містить» має пріоритет: якщо користувач сам шукає інгредієнт, профіль його не прибирає
+            Exclude = [.. request.Exclude.Union(disliked.Except(request.Include))],
+        };
     }
 
     private IQueryable<Recipe> ApplyFilters(IQueryable<Recipe> query, GetRecipesQuery request)

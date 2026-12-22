@@ -1,5 +1,6 @@
 import { api } from './client'
 import type {
+  LikeStateDto,
   PagedResult,
   RecipeCardDto,
   RecipeCatalogParams,
@@ -36,4 +37,8 @@ export const recipesApi = {
     api.get<RecipeCardDto[]>(`/recipes/${id}/similar`, { params: { limit } }).then((r) => r.data),
   catalog: (params: RecipeCatalogParams, signal?: AbortSignal) =>
     api.get<PagedResult<RecipeCardDto>>('/recipes', { params: toSearchParams(params), signal }).then((r) => r.data),
+
+  // ---- лайк ----
+  like: (id: string) => api.post<LikeStateDto>(`/recipes/${id}/like`).then((r) => r.data),
+  unlike: (id: string) => api.delete<LikeStateDto>(`/recipes/${id}/like`).then((r) => r.data),
 }

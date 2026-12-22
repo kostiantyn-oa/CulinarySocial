@@ -21,7 +21,7 @@ export function StepsList({ steps }: { steps: RecipeDetailDto['steps'] }) {
             </Box>
             <Stack spacing={1.5} sx={{ flexGrow: 1, minWidth: 0 }}>
               <Typography component="p" sx={{ whiteSpace: 'pre-line', fontSize: '1.05rem', lineHeight: 1.7 }}>
-                <Box component="span" sx={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>
+                <Box component="span" sx={{ position: 'absolute', width: '1px', height: '1px', m: '-1px', p: 0, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0 }}>
                   Крок {step.number}.{' '}
                 </Box>
                 {step.text}
