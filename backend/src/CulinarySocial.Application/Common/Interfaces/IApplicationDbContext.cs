@@ -1,8 +1,10 @@
+using CulinarySocial.Domain.Collections;
 using CulinarySocial.Domain.Comments;
 using CulinarySocial.Domain.Dictionaries;
 using CulinarySocial.Domain.Media;
 using CulinarySocial.Domain.Recipes;
 using CulinarySocial.Domain.Reviews;
+using CulinarySocial.Domain.Shopping;
 using CulinarySocial.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 
@@ -25,6 +27,10 @@ public interface IApplicationDbContext
     DbSet<Comment> Comments { get; }
     DbSet<CommentLike> CommentLikes { get; }
     DbSet<ReviewPhoto> ReviewPhotos { get; }
+    DbSet<Collection> Collections { get; }
+    DbSet<CollectionRecipe> CollectionRecipes { get; }
+    DbSet<ShoppingListItem> ShoppingListItems { get; }
+    DbSet<ShoppingListSource> ShoppingListSources { get; }
 
     DbSet<Ingredient> Ingredients { get; }
     DbSet<IngredientCategory> IngredientCategories { get; }

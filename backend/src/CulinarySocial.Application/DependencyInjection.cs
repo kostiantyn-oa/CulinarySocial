@@ -2,6 +2,7 @@ using System.Globalization;
 using CulinarySocial.Application.Common.Behaviors;
 using CulinarySocial.Application.Features.Auth.Common;
 using CulinarySocial.Application.Features.Auth.Google;
+using CulinarySocial.Application.Features.Collections;
 using CulinarySocial.Application.Features.Comments;
 using CulinarySocial.Application.Features.Me;
 using CulinarySocial.Application.Features.Recipes.Common;
@@ -59,6 +60,9 @@ public static class DependencyInjection
 
         // Коментарі
         services.AddScoped<CommentReader>();
+
+        // Колекції
+        services.AddScoped<CollectionReader>();
 
         return services;
     }

@@ -20,6 +20,7 @@ import { getErrorMessage, getProblem } from '../api/problem'
 import { usersApi } from '../api/users'
 import type { PublicProfileDto } from '../api/types'
 import { useDocumentTitle } from '../app/useDocumentTitle'
+import { UserCollections } from '../features/collections/UserCollections'
 import { RecipeCard } from '../features/recipes/RecipeCard'
 import { UserReviewsList } from '../features/reviews/UserReviewsList'
 import { FollowButton } from '../features/users/FollowButton'
@@ -32,13 +33,14 @@ const RECIPES_PAGE_SIZE = 12
 const TABS = [
   { value: 'recipes', label: 'Рецепти' },
   { value: 'reviews', label: 'Відгуки' },
+  { value: 'collections', label: 'Колекції' },
   { value: 'followers', label: 'Підписники' },
   { value: 'following', label: 'Підписки' },
 ] as const
 type TabValue = (typeof TABS)[number]['value']
 
 /**
- * Профіль /u/:username. Вкладки «Блог», «Сети меню», «Публічні колекції» — на своїх етапах.
+ * Профіль /u/:username. Вкладки «Блог» і «Сети меню» — етап 8.
  */
 export default function ProfilePage() {
   const { username = '' } = useParams()
@@ -71,13 +73,14 @@ export default function ProfilePage() {
       <ProfileHeader profile={profile} onOpenTab={setTab} />
 
       <Box>
-        <Tabs value={tab} onChange={(_, v: TabValue) => setTab(v)} variant="fullWidth" sx={{ mb: 3, maxWidth: 640 }}>
+        <Tabs value={tab} onChange={(_, v: TabValue) => setTab(v)} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 3 }}>
           {TABS.map((t) => (
             <Tab key={t.value} value={t.value} label={t.label} />
           ))}
         </Tabs>
         {tab === 'recipes' && <ProfileRecipes profile={profile} key={profile.userName} />}
         {tab === 'reviews' && <UserReviewsList userName={profile.userName} isMe={profile.isMe} key={`r-${profile.userName}`} />}
+        {tab === 'collections' && <UserCollections userName={profile.userName} isMe={profile.isMe} key={`c-${profile.userName}`} />}
         {tab === 'followers' && <FollowList userName={profile.userName} direction="followers" key={`f-${profile.userName}`} />}
         {tab === 'following' && <FollowList userName={profile.userName} direction="following" key={`g-${profile.userName}`} />}
       </Box>

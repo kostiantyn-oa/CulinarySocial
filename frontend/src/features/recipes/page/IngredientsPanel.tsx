@@ -13,6 +13,7 @@ import { recipesApi } from '../../../api/recipes'
 import type { RecipeDetailDto, ScaledIngredientDto } from '../../../api/types'
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
 import { plural } from '../../../lib/plural'
+import { AddToShoppingListButton } from '../../shopping/AddToShoppingListButton'
 import { formatAmount, formatNumber } from './format'
 
 const MIN_SERVINGS = 1
@@ -159,6 +160,8 @@ export function IngredientsPanel({ recipe }: { recipe: RecipeDetailDto }) {
               </Box>
             ))}
           </Box>
+
+          {recipe.status === 'Published' && <AddToShoppingListButton recipeId={recipe.id} servings={servings} excludedItemIds={[...checked]} />}
         </Stack>
       </CardContent>
     </Card>

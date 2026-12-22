@@ -1,4 +1,5 @@
 using CulinarySocial.Application.Common.Models;
+using CulinarySocial.Application.Features.Collections;
 using CulinarySocial.Application.Features.Recipes.Common;
 using CulinarySocial.Application.Features.Recipes.GetRecipes;
 using CulinarySocial.Application.Features.Reviews;
@@ -9,7 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CulinarySocial.Api.Controllers;
 
-/// <summary>Публічні профілі, підписки й відгуки. Вкладки блогу, сетів і колекцій — на своїх етапах.</summary>
+/// <summary>Публічні профілі, підписки, відгуки й колекції. Вкладки блогу й сетів меню — етап 8.</summary>
 [ApiController]
 [Route("api/users")]
 public sealed class UsersController(ISender sender) : ControllerBase
@@ -34,6 +35,11 @@ public sealed class UsersController(ISender sender) : ControllerBase
     public async Task<ActionResult<PagedResult<UserReviewDto>>> GetReviews(
         string username, [FromQuery] int page = 1, [FromQuery] int pageSize = Paging.DefaultPageSize, CancellationToken cancellationToken = default)
         => Ok(await sender.Send(new GetUserReviewsQuery(username, page, pageSize), cancellationToken));
+
+    /// <summary>Вкладка «Колекції»: лише публічні.</summary>
+    [HttpGet("{username}/collections")]
+    public async Task<ActionResult<IReadOnlyList<CollectionSummaryDto>>> GetCollections(string username, CancellationToken cancellationToken)
+        => Ok(await sender.Send(new GetUserCollectionsQuery(username), cancellationToken));
 
     [HttpGet("{username}/followers")]
     public async Task<ActionResult<PagedResult<FollowListItemDto>>> GetFollowers(

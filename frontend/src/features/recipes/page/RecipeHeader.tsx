@@ -19,8 +19,9 @@ import { useAllergenNames } from '../../dictionaries/useDictionaries'
 import { DIFFICULTY_LABELS, dietLabels, formatMinutes } from '../labels'
 import { formatNumber } from './format'
 import { LikeButton } from './LikeButton'
+import { SaveButton } from '../../collections/SaveButton'
 
-/** Шапка: назва, автор із «Підписатися», рейтинг, параметри, мітки дієт і алергенів, дії (лайк, поділитися, друк, редагувати). */
+/** Шапка: назва, автор із «Підписатися», рейтинг, параметри, мітки дієт і алергенів, дії (лайк, зберегти, поділитися, друк, редагувати). */
 export function RecipeHeader({ recipe }: { recipe: RecipeDetailDto }) {
   const notify = useNotify()
   const allergenName = useAllergenNames()
@@ -135,6 +136,7 @@ export function RecipeHeader({ recipe }: { recipe: RecipeDetailDto }) {
 
       <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', displayPrint: 'none' }}>
         {recipe.status === 'Published' && <LikeButton recipe={recipe} />}
+        {recipe.status === 'Published' && <SaveButton recipe={recipe} />}
         <Button variant="outlined" startIcon={<ShareOutlined />} onClick={() => void share()}>
           Поділитися
         </Button>

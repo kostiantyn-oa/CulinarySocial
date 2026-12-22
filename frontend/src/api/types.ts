@@ -284,6 +284,8 @@ export interface RecipeDetailDto {
   updatedAt: string
   isOwner: boolean
   isLikedByMe: boolean
+  /** Рецепт є хоча б в одній моїй колекції */
+  isSavedByMe: boolean
   isAuthorFollowedByMe: boolean
 }
 
@@ -521,4 +523,63 @@ export interface HomeDto {
   /** true — «Нове від кухарів», false — просто «Нові рецепти» (кухарів ще немає) */
   newRecipesFromChefs: boolean
   topAuthors: TopAuthorDto[]
+}
+
+// ---------- Колекції ----------
+
+export interface CollectionSummaryDto {
+  id: string
+  name: string
+  description: string | null
+  /** Власна обкладинка або фото першого рецепта */
+  cover: MediaRef | null
+  isPublic: boolean
+  /** «Збережене»: не видаляється й не перейменовується */
+  isDefault: boolean
+  recipesCount: number
+  containsRecipe: boolean
+}
+
+export interface CollectionDetailDto {
+  id: string
+  name: string
+  description: string | null
+  cover: MediaRef | null
+  /** Лише власна обкладинка — для форми */
+  customCover: MediaRef | null
+  isPublic: boolean
+  isDefault: boolean
+  owner: AuthorSummaryDto
+  isMine: boolean
+  recipes: PagedResult<RecipeCardDto>
+}
+
+export interface CollectionRequest {
+  name: string
+  description: string | null
+  coverId: string | null
+  isPublic: boolean
+}
+
+export interface SaveStateDto {
+  isSaved: boolean
+  savesCount: number
+}
+
+// ---------- Список покупок ----------
+
+export interface ShoppingListItemDto {
+  id: string
+  name: string
+  /** null — «за смаком» або власний пункт */
+  amount: number | null
+  unit: UnitRefDto | null
+  isChecked: boolean
+  isCustom: boolean
+}
+
+export interface ShoppingListDto {
+  /** category null — власні пункти й інгредієнти без категорії */
+  groups: { category: string | null; items: ShoppingListItemDto[] }[]
+  sources: { recipeId: string; slug: string; title: string; servings: number }[]
 }

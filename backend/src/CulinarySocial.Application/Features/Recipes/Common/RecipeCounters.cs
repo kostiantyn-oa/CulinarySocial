@@ -28,6 +28,27 @@ internal sealed class RecipeCounters(IApplicationDbContext db)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.LikesCount, r => db.RecipeLikes.Count(l => l.RecipeId == r.Id)), cancellationToken);
     }
 
+    /// <summary>
+    /// Збереження = скільки людей зберегли рецепт, а не в скількох колекціях він лежить:
+    /// інакше один користувач із п'ятьма колекціями накрутив би п'ять збережень.
+    /// </summary>
+    public async Task RefreshSavesAsync(IReadOnlyCollection<Guid> recipeIds, CancellationToken cancellationToken)
+    {
+        if (recipeIds.Count == 0)
+        {
+            return;
+        }
+
+        var ids = recipeIds.Distinct().ToList();
+        await db.Recipes
+            .Where(r => ids.Contains(r.Id))
+            .ExecuteUpdateAsync(s => s.SetProperty(
+                r => r.SavesCount,
+                r => db.CollectionRecipes.Where(x => x.RecipeId == r.Id)
+                    .Join(db.Collections, x => x.CollectionId, c => c.Id, (x, c) => c.UserId)
+                    .Distinct().Count()), cancellationToken);
+    }
+
     /// <summary>Середня оцінка й кількість — лише за невидаленими відгуками (фільтр м'якого видалення).</summary>
     public async Task RefreshRatingAsync(Guid recipeId, CancellationToken cancellationToken)
     {

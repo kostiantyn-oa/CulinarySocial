@@ -22,8 +22,7 @@ import { VideoEmbed } from '../features/recipes/page/VideoEmbed'
 import { ReviewsSection } from '../features/reviews/ReviewsSection'
 
 /**
- * Сторінка рецепта. Збереження в колекцію й список покупок — етап 6,
- * Culinary Assistant — етап 7, «Входить у сети меню» — етап 8, режим готування — етап 11.
+ * Сторінка рецепта. Culinary Assistant — етап 7, «Входить у сети меню» — етап 8, режим готування — етап 11.
  */
 export default function RecipePage() {
   const { slug = '' } = useParams()

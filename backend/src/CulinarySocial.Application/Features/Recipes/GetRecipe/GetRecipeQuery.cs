@@ -71,6 +71,9 @@ internal sealed class GetRecipeQueryHandler(IApplicationDbContext db, ICurrentUs
         var me = currentUser.UserId;
         var isLiked = me is not null
             && await db.RecipeLikes.AnyAsync(l => l.UserId == me && l.RecipeId == recipe.Id, cancellationToken);
+        var isSaved = me is not null
+            && await db.CollectionRecipes.AnyAsync(
+                x => x.RecipeId == recipe.Id && db.Collections.Any(c => c.Id == x.CollectionId && c.UserId == me), cancellationToken);
         var isFollowing = me is not null
             && await db.Follows.AnyAsync(f => f.FollowerId == me && f.FolloweeId == recipe.AuthorId, cancellationToken);
 
@@ -129,6 +132,7 @@ internal sealed class GetRecipeQueryHandler(IApplicationDbContext db, ICurrentUs
             recipe.UpdatedAt,
             currentUser.UserId == recipe.AuthorId,
             isLiked,
+            isSaved,
             isFollowing);
     }
 }

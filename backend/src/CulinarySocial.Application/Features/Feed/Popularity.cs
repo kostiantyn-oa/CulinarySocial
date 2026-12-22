@@ -11,8 +11,8 @@ namespace CulinarySocial.Application.Features.Feed;
 internal static class Popularity
 {
     public const int WindowDays = 7;
+    public const int SaveWeight = 2;
     public const int PhotoReviewWeight = 3;
-    // SaveWeight = 2 додасться на етапі 6 разом із колекціями (таблиця збережень)
 
     /// <summary>Id рецептів за спаданням балів; рецепти без дій за тиждень не потрапляють.</summary>
     public static IQueryable<Guid> RecipeIds(IApplicationDbContext db, DateTimeOffset now)
@@ -24,6 +24,10 @@ internal static class Popularity
                 r.Id,
                 r.PublishedAt,
                 Score = db.RecipeLikes.Count(l => l.RecipeId == r.Id && l.CreatedAt >= since)
+                    // людей, а не колекцій — так само, як SavesCount
+                    + (db.CollectionRecipes.Where(x => x.RecipeId == r.Id && x.AddedAt >= since)
+                        .Join(db.Collections, x => x.CollectionId, c => c.Id, (x, c) => c.UserId)
+                        .Distinct().Count() * SaveWeight)
                     + (db.Reviews.Count(v => v.RecipeId == r.Id && v.CreatedAt >= since && v.Photos.Any()) * PhotoReviewWeight),
             })
             .Where(x => x.Score > 0)

@@ -27,6 +27,7 @@ public sealed record RecipeStepViewDto(Guid Id, int Number, string Text, MediaRe
 /// <param name="YouTubeVideoId">Для вбудованого плеєра (youtube-nocookie.com/embed/{id})</param>
 /// <param name="IsOwner">Показати «Редагувати»</param>
 /// <param name="IsLikedByMe">Стан кнопки лайка (для гостя — false)</param>
+/// <param name="IsSavedByMe">Рецепт є хоча б в одній моїй колекції</param>
 /// <param name="IsAuthorFollowedByMe">Стан «Підписатися» в картці автора</param>
 public sealed record RecipeDetailDto(
     Guid Id,
@@ -66,4 +67,5 @@ public sealed record RecipeDetailDto(
     DateTimeOffset UpdatedAt,
     bool IsOwner,
     bool IsLikedByMe,
+    bool IsSavedByMe,
     bool IsAuthorFollowedByMe);

@@ -1,11 +1,13 @@
 using System.Linq.Expressions;
 using CulinarySocial.Application.Common.Interfaces;
+using CulinarySocial.Domain.Collections;
 using CulinarySocial.Domain.Comments;
 using CulinarySocial.Domain.Common;
 using CulinarySocial.Domain.Dictionaries;
 using CulinarySocial.Domain.Media;
 using CulinarySocial.Domain.Recipes;
 using CulinarySocial.Domain.Reviews;
+using CulinarySocial.Domain.Shopping;
 using CulinarySocial.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 
@@ -25,6 +27,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Comment> Comments => Set<Comment>();
     public DbSet<CommentLike> CommentLikes => Set<CommentLike>();
     public DbSet<ReviewPhoto> ReviewPhotos => Set<ReviewPhoto>();
+    public DbSet<Collection> Collections => Set<Collection>();
+    public DbSet<CollectionRecipe> CollectionRecipes => Set<CollectionRecipe>();
+    public DbSet<ShoppingListItem> ShoppingListItems => Set<ShoppingListItem>();
+    public DbSet<ShoppingListSource> ShoppingListSources => Set<ShoppingListSource>();
 
     // Довідники
     public DbSet<Ingredient> Ingredients => Set<Ingredient>();

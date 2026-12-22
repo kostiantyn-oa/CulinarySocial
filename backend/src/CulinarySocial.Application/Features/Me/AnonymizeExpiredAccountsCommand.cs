@@ -8,7 +8,7 @@ namespace CulinarySocial.Application.Features.Me;
 
 /// <summary>
 /// Фонова задача (раз на годину): акаунти, видалені понад 30 днів тому, знеособлюються.
-/// Рецепти видаляються (м'яко), підписки, лайки (рецептів і коментарів) і сесії — повністю; відгуки й коментарі лишаються
+/// Рецепти видаляються (м'яко), підписки, лайки (рецептів і коментарів), колекції, список покупок і сесії — повністю; відгуки й коментарі лишаються
 /// з підписом «Видалений користувач». Обробляє порціями, щоб не тримати довгу транзакцію.
 /// </summary>
 public sealed record AnonymizeExpiredAccountsCommand(int BatchSize = 50) : IRequest<int>;
@@ -32,6 +32,7 @@ internal sealed class AnonymizeExpiredAccountsCommandHandler(IApplicationDbConte
             .ToListAsync(cancellationToken);
 
         var likedRecipeIds = new List<Guid>();
+        var savedRecipeIds = new List<Guid>();
         foreach (var user in users)
         {
             var id = user.Id;
@@ -41,6 +42,13 @@ internal sealed class AnonymizeExpiredAccountsCommandHandler(IApplicationDbConte
             var likes = await db.RecipeLikes.Where(l => l.UserId == id).ToListAsync(cancellationToken);
             likedRecipeIds.AddRange(likes.Select(l => l.RecipeId));
             db.RecipeLikes.RemoveRange(likes);
+            savedRecipeIds.AddRange(await db.CollectionRecipes
+                .Where(x => db.Collections.Any(c => c.Id == x.CollectionId && c.UserId == id))
+                .Select(x => x.RecipeId)
+                .ToListAsync(cancellationToken));
+            db.Collections.RemoveRange(await db.Collections.Where(c => c.UserId == id).ToListAsync(cancellationToken));
+            db.ShoppingListItems.RemoveRange(await db.ShoppingListItems.Where(i => i.UserId == id).ToListAsync(cancellationToken));
+            db.ShoppingListSources.RemoveRange(await db.ShoppingListSources.Where(s => s.UserId == id).ToListAsync(cancellationToken));
             db.CommentLikes.RemoveRange(await db.CommentLikes.Where(l => l.UserId == id).ToListAsync(cancellationToken));
             db.Follows.RemoveRange(await db.Follows.Where(f => f.FollowerId == id || f.FolloweeId == id).ToListAsync(cancellationToken));
             db.RefreshTokens.RemoveRange(await db.RefreshTokens.Where(t => t.UserId == id).ToListAsync(cancellationToken));
@@ -50,6 +58,7 @@ internal sealed class AnonymizeExpiredAccountsCommandHandler(IApplicationDbConte
 
         await db.SaveChangesAsync(cancellationToken);
         await counters.RefreshLikesAsync(likedRecipeIds, cancellationToken);
+        await counters.RefreshSavesAsync(savedRecipeIds, cancellationToken);
         return users.Count;
     }
 }
