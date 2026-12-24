@@ -19,6 +19,7 @@ export function BasicInfoSection() {
     register,
     control,
     watch,
+    clearErrors,
     formState: { errors },
   } = useFormContext<RecipeFormValues>()
   const { data: cuisines = [] } = useDictionary('cuisines')
@@ -28,7 +29,7 @@ export function BasicInfoSection() {
 
   return (
     <SectionCard title="Основне">
-      <TextField label="Назва" required fullWidth {...muiField(register('title'), errors.title)} slotProps={{ htmlInput: { maxLength: 150 } }} />
+      <TextField label="Назва" required fullWidth {...muiField(register('title', { onChange: () => clearErrors('title') }), errors.title)} slotProps={{ htmlInput: { maxLength: 150 } }} />
       <TextField
         label="Короткий опис"
         fullWidth

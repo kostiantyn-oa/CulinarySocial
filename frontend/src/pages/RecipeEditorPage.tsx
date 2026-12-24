@@ -3,22 +3,19 @@ import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
-import Dialog from '@mui/material/Dialog'
-import DialogActions from '@mui/material/DialogActions'
-import DialogContent from '@mui/material/DialogContent'
-import DialogContentText from '@mui/material/DialogContentText'
-import DialogTitle from '@mui/material/DialogTitle'
 import Grid from '@mui/material/Grid'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useQuery } from '@tanstack/react-query'
 import { FormProvider, useForm } from 'react-hook-form'
-import { Link as RouterLink, useBlocker, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { getErrorMessage, getProblem } from '../api/problem'
 import { recipesApi } from '../api/recipes'
 import type { RecipeEditorDto } from '../api/types'
 import { useDocumentTitle } from '../app/useDocumentTitle'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { useNotify } from '../components/notify/useNotify'
+import { LeaveEditorDialog } from '../features/editor/LeaveEditorDialog'
 import { BasicInfoSection } from '../features/recipes/editor/BasicInfoSection'
 import { EditorSidebar } from '../features/recipes/editor/EditorSidebar'
 import { GallerySection } from '../features/recipes/editor/GallerySection'
@@ -80,13 +77,6 @@ function RecipeEditor({ initial, sessionKey }: { initial: RecipeEditorDto | null
   const [confirmDelete, setConfirmDelete] = useState(false)
 
   useDocumentTitle(server ? `Редагування: ${server.title}` : 'Новий рецепт')
-
-  // Перехід на іншу сторінку з незбереженими змінами
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => {
-    // заміна /recipes/new → /recipes/{id}/edit після першого збереження — це той самий редактор
-    const sameEditor = (nextLocation.state as { editorSession?: string } | null)?.editorSession === sessionKey
-    return dirtyRef.current && !sameEditor && currentLocation.pathname !== nextLocation.pathname
-  })
 
   const saveManually = async () => {
     const dto = await save('manual')
@@ -156,6 +146,7 @@ function RecipeEditor({ initial, sessionKey }: { initial: RecipeEditorDto | null
               onSave={() => void saveManually()}
               onPublish={() => void publish()}
               onDelete={() => setConfirmDelete(true)}
+              onServerChange={setServer}
             />
           </Grid>
           <Grid size={{ xs: 12, md: 8, lg: 9 }}>
@@ -170,43 +161,15 @@ function RecipeEditor({ initial, sessionKey }: { initial: RecipeEditorDto | null
         </Grid>
       </Box>
 
-      <Dialog open={blocker.state === 'blocked'} onClose={() => blocker.reset?.()}>
-        <DialogTitle>Незбережені зміни</DialogTitle>
-        <DialogContent>
-          <DialogContentText>Якщо вийти зараз, останні зміни буде втрачено.</DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => blocker.reset?.()}>Залишитися</Button>
-          <Button color="error" onClick={() => blocker.proceed?.()}>
-            Вийти без збереження
-          </Button>
-          <Button
-            variant="contained"
-            onClick={async () => {
-              const dto = await save('manual')
-              if (dto) blocker.proceed?.()
-              else blocker.reset?.()
-            }}
-          >
-            Зберегти й вийти
-          </Button>
-        </DialogActions>
-      </Dialog>
-
-      <Dialog open={confirmDelete} onClose={() => setConfirmDelete(false)}>
-        <DialogTitle>Видалити рецепт?</DialogTitle>
-        <DialogContent>
-          <DialogContentText>
-            «{server?.title}» зникне з сайту, зі стрічки й з колекцій інших користувачів.
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setConfirmDelete(false)}>Скасувати</Button>
-          <Button color="error" variant="contained" onClick={() => void remove()}>
-            Видалити
-          </Button>
-        </DialogActions>
-      </Dialog>
+      <LeaveEditorDialog dirtyRef={dirtyRef} sessionKey={sessionKey} onSave={async () => (await save('manual')) !== null} />
+      <ConfirmDialog
+        open={confirmDelete}
+        title="Видалити рецепт?"
+        text={`«${server?.title}» зникне з сайту, зі стрічки й з колекцій інших користувачів.`}
+        confirmLabel="Видалити"
+        onConfirm={() => void remove()}
+        onClose={() => setConfirmDelete(false)}
+      />
     </FormProvider>
   )
 }

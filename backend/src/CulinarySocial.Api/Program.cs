@@ -79,5 +79,6 @@ app.MapControllers();
 
 await app.SeedDictionariesAsync();
 await app.EnsureAdminRolesAsync();
+await app.BackfillRecipeStatsAsync();
 
 await app.RunAsync();

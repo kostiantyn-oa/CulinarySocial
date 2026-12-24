@@ -2,11 +2,14 @@ using System.Linq.Expressions;
 using CulinarySocial.Application.Common.Interfaces;
 using CulinarySocial.Domain.Adaptations;
 using CulinarySocial.Domain.Assistant;
+using CulinarySocial.Domain.Blog;
+using CulinarySocial.Domain.Chefs;
 using CulinarySocial.Domain.Collections;
 using CulinarySocial.Domain.Comments;
 using CulinarySocial.Domain.Common;
 using CulinarySocial.Domain.Dictionaries;
 using CulinarySocial.Domain.Media;
+using CulinarySocial.Domain.Menus;
 using CulinarySocial.Domain.Recipes;
 using CulinarySocial.Domain.Reviews;
 using CulinarySocial.Domain.Shopping;
@@ -24,6 +27,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<EmailToken> EmailTokens => Set<EmailToken>();
     public DbSet<UserSettings> UserSettings => Set<UserSettings>();
     public DbSet<Follow> Follows => Set<Follow>();
+    public DbSet<ChefProfile> ChefProfiles => Set<ChefProfile>();
+    public DbSet<VerificationRequest> VerificationRequests => Set<VerificationRequest>();
     public DbSet<RecipeLike> RecipeLikes => Set<RecipeLike>();
     public DbSet<Review> Reviews => Set<Review>();
     public DbSet<Comment> Comments => Set<Comment>();
@@ -53,6 +58,16 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     // Рецепти
     public DbSet<Recipe> Recipes => Set<Recipe>();
     public DbSet<RecipeIngredient> RecipeIngredients => Set<RecipeIngredient>();
+    public DbSet<RecipeDailyStats> RecipeDailyStats => Set<RecipeDailyStats>();
+
+    // Блог
+    public DbSet<BlogPost> BlogPosts => Set<BlogPost>();
+    public DbSet<BlogPostLike> BlogPostLikes => Set<BlogPostLike>();
+
+    // Сети меню
+    public DbSet<MenuSet> MenuSets => Set<MenuSet>();
+    public DbSet<MenuSetLike> MenuSetLikes => Set<MenuSetLike>();
+    public DbSet<SavedMenuSet> SavedMenuSets => Set<SavedMenuSet>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

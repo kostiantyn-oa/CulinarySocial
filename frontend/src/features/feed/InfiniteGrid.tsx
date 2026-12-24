@@ -5,28 +5,25 @@ import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import Grid from '@mui/material/Grid'
 import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { getErrorMessage } from '../../api/problem'
-import type { PagedResult, RecipeCardDto } from '../../api/types'
-import { formatDate } from '../../lib/date'
-import { RecipeCard } from '../recipes/RecipeCard'
+import type { PagedResult } from '../../api/types'
 
 const PAGE_SIZE = 12
 
-interface InfiniteRecipeGridProps {
+interface InfiniteGridProps<T> {
   queryKey: readonly unknown[]
-  fetchPage: (page: number, pageSize: number) => Promise<PagedResult<RecipeCardDto>>
+  fetchPage: (page: number, pageSize: number) => Promise<PagedResult<T>>
+  itemKey: (item: T) => string
+  renderItem: (item: T) => ReactNode
   empty: ReactNode
-  /** Дата публікації на картці — для хронологічної стрічки */
-  showDate?: boolean
 }
 
 /**
  * Нескінченне прокручування: наступна сторінка вантажиться, коли кнопка «Показати ще»
  * наближається до екрана. Кнопка справжня — працює з клавіатури й коли автозавантаження не спрацювало.
  */
-export function InfiniteRecipeGrid({ queryKey, fetchPage, empty, showDate = false }: InfiniteRecipeGridProps) {
+export function InfiniteGrid<T>({ queryKey, fetchPage, itemKey, renderItem, empty }: InfiniteGridProps<T>) {
   const { data, isPending, isError, error, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = useInfiniteQuery({
     queryKey,
     queryFn: ({ pageParam }) => fetchPage(pageParam, PAGE_SIZE),
@@ -59,25 +56,16 @@ export function InfiniteRecipeGrid({ queryKey, fetchPage, empty, showDate = fals
   }
   if (!data && isError) return <Alert severity="error">{getErrorMessage(error)}</Alert>
 
-  // Поки гортали, вгорі міг з'явитися новий рецепт — і останній з минулої сторінки прийшов ще раз
-  const recipes = [...new Map(data.pages.flatMap((p) => p.items).map((r) => [r.id, r])).values()]
-  if (recipes.length === 0) return <>{empty}</>
+  // Поки гортали, вгорі міг з'явитися новий запис — і останній з минулої сторінки прийшов ще раз
+  const items = [...new Map(data.pages.flatMap((p) => p.items).map((item) => [itemKey(item), item])).values()]
+  if (items.length === 0) return <>{empty}</>
 
   return (
     <Stack spacing={3}>
       <Grid container spacing={2}>
-        {recipes.map((recipe) => (
-          <Grid key={recipe.id} size={{ xs: 12, sm: 6, md: 4 }}>
-            <RecipeCard
-              recipe={recipe}
-              badge={
-                showDate && recipe.publishedAt ? (
-                  <Typography variant="body2" color="textSecondary">
-                    {formatDate(recipe.publishedAt)}
-                  </Typography>
-                ) : undefined
-              }
-            />
+        {items.map((item) => (
+          <Grid key={itemKey(item)} size={{ xs: 12, sm: 6, md: 4 }}>
+            {renderItem(item)}
           </Grid>
         ))}
       </Grid>

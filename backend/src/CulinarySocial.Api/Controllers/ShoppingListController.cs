@@ -8,11 +8,13 @@ namespace CulinarySocial.Api.Controllers;
 /// <param name="ExcludedItemIds">Id рядків рецепта з галочкою «вже є»</param>
 public sealed record AddRecipeToShoppingListRequest(Guid RecipeId, int Servings, IReadOnlyList<Guid>? ExcludedItemIds);
 
+public sealed record AddMenuToShoppingListRequest(Guid MenuSetId, int Guests);
+
 public sealed record AddShoppingListItemRequest(string? Text);
 
 public sealed record CheckShoppingListItemRequest(bool IsChecked);
 
-/// <summary>Мій список покупок. Додавання із сету меню (/from-menu) — етап 8.</summary>
+/// <summary>Мій список покупок.</summary>
 [ApiController]
 [Authorize]
 [Route("api/me/shopping-list")]
@@ -30,6 +32,13 @@ public sealed class ShoppingListController(ISender sender) : ControllerBase
     public async Task<ActionResult<AddRecipeToShoppingListResult>> AddRecipe(AddRecipeToShoppingListRequest body, CancellationToken cancellationToken)
         => Ok(await sender.Send(
             new AddRecipeToShoppingListCommand(body.RecipeId, body.Servings, body.ExcludedItemIds ?? []), cancellationToken));
+
+    /// <summary>Продукти на весь сет меню: кожна страва — по порції на гостя.</summary>
+    [HttpPost("from-menu")]
+    [ProducesResponseType<AddMenuToShoppingListResult>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<AddMenuToShoppingListResult>> AddMenu(AddMenuToShoppingListRequest body, CancellationToken cancellationToken)
+        => Ok(await sender.Send(new AddMenuToShoppingListCommand(body.MenuSetId, body.Guests), cancellationToken));
 
     [HttpPost("items")]
     [ProducesResponseType(StatusCodes.Status201Created)]

@@ -1,3 +1,5 @@
+using CulinarySocial.Api.Auth;
+using CulinarySocial.Api.Startup;
 using CulinarySocial.Application.Common.Models;
 using CulinarySocial.Application.Features.Recipes.Common;
 using CulinarySocial.Application.Features.Recipes.CreateRecipe;
@@ -8,13 +10,18 @@ using CulinarySocial.Application.Features.Recipes.GetRecipes;
 using CulinarySocial.Application.Features.Recipes.GetSimilarRecipes;
 using CulinarySocial.Application.Features.Recipes.LikeRecipe;
 using CulinarySocial.Application.Features.Recipes.PublishRecipe;
+using CulinarySocial.Application.Features.Recipes.RegisterView;
 using CulinarySocial.Application.Features.Recipes.ScaleRecipe;
+using CulinarySocial.Application.Features.Recipes.SetSignature;
 using CulinarySocial.Application.Features.Recipes.UpdateRecipe;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace CulinarySocial.Api.Controllers;
+
+public sealed record SignatureRequest(bool IsSignature);
 
 [ApiController]
 [Route("api/recipes")]
@@ -88,6 +95,14 @@ public sealed class RecipesController(ISender sender) : ControllerBase
     public async Task<ActionResult<RecipeEditorDto>> Publish(Guid id, CancellationToken cancellationToken)
         => Ok(await sender.Send(new PublishRecipeCommand(id), cancellationToken));
 
+    /// <summary>«Фірмовий»: лише кухар, до 5 своїх опублікованих рецептів (409 — ліміт).</summary>
+    [HttpPut("{id:guid}/signature")]
+    [Authorize(Policy = AuthorizationPolicies.Chef)]
+    [ProducesResponseType<SignatureStateDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<SignatureStateDto>> SetSignature(Guid id, SignatureRequest body, CancellationToken cancellationToken)
+        => Ok(await sender.Send(new SetSignatureCommand(id, body.IsSignature), cancellationToken));
+
     /// <summary>Видалити (м'яко).</summary>
     [HttpDelete("{id:guid}")]
     [Authorize]
@@ -99,6 +114,17 @@ public sealed class RecipesController(ISender sender) : ControllerBase
     }
 
     /// <summary>Лайк («сподобалося») — ідемпотентно; повертає стан і актуальний лічильник.</summary>
+    /// <summary>Перегляд сторінки — для статистики автора. Один раз на день з браузера (стежить фронтенд).</summary>
+    [HttpPost("{id:guid}/view")]
+    [EnableRateLimiting(RateLimitPolicies.View)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> RegisterView(Guid id, CancellationToken cancellationToken)
+    {
+        await sender.Send(new RegisterRecipeViewCommand(id), cancellationToken);
+        return NoContent();
+    }
+
     [HttpPost("{id:guid}/like")]
     [Authorize]
     [ProducesResponseType<LikeStateDto>(StatusCodes.Status200OK)]

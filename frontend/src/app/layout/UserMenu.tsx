@@ -30,6 +30,7 @@ export function UserMenu({ user }: { user: CurrentUser }) {
     { to: '/collections', label: 'Мої колекції' },
     { to: '/my-versions', label: 'Мої версії рецептів' },
     { to: '/shopping-list', label: 'Список покупок' },
+    ...(hasRole(user, 'Chef') ? [] : [{ to: '/verification', label: 'Стати кухарем' }]),
     { to: '/settings', label: 'Налаштування' },
   ]
   const staffLinks = [

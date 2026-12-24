@@ -1,9 +1,12 @@
 using CulinarySocial.Domain.Adaptations;
 using CulinarySocial.Domain.Assistant;
+using CulinarySocial.Domain.Blog;
+using CulinarySocial.Domain.Chefs;
 using CulinarySocial.Domain.Collections;
 using CulinarySocial.Domain.Comments;
 using CulinarySocial.Domain.Dictionaries;
 using CulinarySocial.Domain.Media;
+using CulinarySocial.Domain.Menus;
 using CulinarySocial.Domain.Recipes;
 using CulinarySocial.Domain.Reviews;
 using CulinarySocial.Domain.Shopping;
@@ -24,6 +27,8 @@ public interface IApplicationDbContext
     DbSet<EmailToken> EmailTokens { get; }
     DbSet<UserSettings> UserSettings { get; }
     DbSet<Follow> Follows { get; }
+    DbSet<ChefProfile> ChefProfiles { get; }
+    DbSet<VerificationRequest> VerificationRequests { get; }
     DbSet<RecipeLike> RecipeLikes { get; }
     DbSet<Review> Reviews { get; }
     DbSet<Comment> Comments { get; }
@@ -51,6 +56,14 @@ public interface IApplicationDbContext
 
     DbSet<Recipe> Recipes { get; }
     DbSet<RecipeIngredient> RecipeIngredients { get; }
+    DbSet<RecipeDailyStats> RecipeDailyStats { get; }
+
+    DbSet<BlogPost> BlogPosts { get; }
+    DbSet<BlogPostLike> BlogPostLikes { get; }
+
+    DbSet<MenuSet> MenuSets { get; }
+    DbSet<MenuSetLike> MenuSetLikes { get; }
+    DbSet<SavedMenuSet> SavedMenuSets { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

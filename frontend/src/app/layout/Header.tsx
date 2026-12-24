@@ -77,7 +77,7 @@ export function Header() {
             ))}
           </Box>
 
-          <Box sx={{ flexGrow: 1, minWidth: 140, maxWidth: 560, display: { xs: 'none', md: 'block' } }}>
+          <Box sx={{ flexGrow: 6, minWidth: 180, maxWidth: 560, display: { xs: 'none', md: 'block' } }}>
             <HeaderSearch />
           </Box>
 

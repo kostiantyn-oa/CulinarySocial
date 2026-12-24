@@ -6,16 +6,12 @@ import Tabs from '@mui/material/Tabs'
 import Typography from '@mui/material/Typography'
 import { Link as RouterLink, useSearchParams } from 'react-router-dom'
 import { feedApi } from '../api/feed'
-import type { PagedResult, RecipeCardDto } from '../api/types'
 import { useDocumentTitle } from '../app/useDocumentTitle'
 import { useAuth } from '../features/auth/useAuth'
-import { InfiniteRecipeGrid } from '../features/feed/InfiniteRecipeGrid'
-
-/** Записи стрічки → картки рецептів; блог-пости й сети меню отримають свої картки на етапі 8. */
-async function followingRecipes(page: number, pageSize: number): Promise<PagedResult<RecipeCardDto>> {
-  const feed = await feedApi.following(page, pageSize)
-  return { ...feed, items: feed.items.flatMap((item) => (item.recipe ? [item.recipe] : [])) }
-}
+import { FeedCard } from '../features/feed/FeedCard'
+import { feedItemKey } from '../features/feed/feedItemKey'
+import { InfiniteGrid } from '../features/feed/InfiniteGrid'
+import { RecipeCard } from '../features/recipes/RecipeCard'
 
 /** Стрічка /feed: «Підписки» (хронологія) і «Популярне» (бали за 7 днів). Вкладка — в URL. */
 export default function FeedPage() {
@@ -35,13 +31,14 @@ export default function FeedPage() {
       </Tabs>
 
       {tab === 'following' ? (
-        <InfiniteRecipeGrid
+        <InfiniteGrid
           key="following"
           queryKey={['feed', 'following', user?.id]}
-          fetchPage={followingRecipes}
-          showDate
+          fetchPage={feedApi.following}
+          itemKey={feedItemKey}
+          renderItem={(item) => <FeedCard item={item} />}
           empty={
-            <EmptyFeed text="Тут з'являтимуться нові рецепти авторів, на яких ви підписані. Підписатися можна в профілі автора або на сторінці його рецепта.">
+            <EmptyFeed text="Тут з'являтимуться нові рецепти, пости й сети меню авторів, на яких ви підписані. Підписатися можна в профілі автора або на сторінці його рецепта.">
               <Button variant="contained" onClick={() => setSearchParams({ tab: 'popular' }, { replace: true })}>
                 Переглянути популярне
               </Button>
@@ -49,10 +46,12 @@ export default function FeedPage() {
           }
         />
       ) : (
-        <InfiniteRecipeGrid
+        <InfiniteGrid
           key="popular"
           queryKey={['feed', 'popular']}
           fetchPage={feedApi.popular}
+          itemKey={(recipe) => recipe.id}
+          renderItem={(recipe) => <RecipeCard recipe={recipe} />}
           empty={
             <EmptyFeed text="За останній тиждень ще ніхто не ставив лайків і не ділився фото страв.">
               <Button variant="contained" component={RouterLink} to="/recipes">

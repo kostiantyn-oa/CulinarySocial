@@ -20,6 +20,9 @@ public static class RateLimitPolicies
     /// <summary>Відгуки й коментарі: 20 на хвилину на користувача — захист від спаму.</summary>
     public const string Write = "write";
 
+    /// <summary>Перегляди рецептів: 60 на хвилину — щоб статистику не накручували скриптом.</summary>
+    public const string View = "view";
+
     /// <summary>Culinary Assistant: 10 на хвилину на користувача (OpenRouter дозволяє 20 на весь сайт).</summary>
     public const string Assistant = "assistant";
 }
@@ -35,6 +38,7 @@ internal static class RateLimitingSetup
             options.AddPolicy(RateLimitPolicies.Refresh, context => FixedWindowByIp(context, permitLimit: 30));
             options.AddPolicy(RateLimitPolicies.Upload, context => FixedWindowByUser(context, permitLimit: 30));
             options.AddPolicy(RateLimitPolicies.Write, context => FixedWindowByUser(context, permitLimit: 20));
+            options.AddPolicy(RateLimitPolicies.View, context => FixedWindowByUser(context, permitLimit: 60));
             options.AddPolicy(RateLimitPolicies.Assistant, context => FixedWindowByUser(context, permitLimit: 10));
 
             // 429 теж у форматі ProblemDetails + заголовок Retry-After

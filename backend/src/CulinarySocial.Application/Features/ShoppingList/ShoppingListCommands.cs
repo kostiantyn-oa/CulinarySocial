@@ -1,6 +1,8 @@
 using CulinarySocial.Application.Common.Exceptions;
 using CulinarySocial.Application.Common.Interfaces;
+using CulinarySocial.Application.Features.Menus;
 using CulinarySocial.Application.Features.Recipes.Common;
+using CulinarySocial.Domain.Menus;
 using CulinarySocial.Domain.Recipes;
 using CulinarySocial.Domain.Shopping;
 using FluentValidation;
@@ -8,6 +10,9 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace CulinarySocial.Application.Features.ShoppingList;
+
+/// <param name="ExcludedItemIds">Рядки рецепта, позначені «вже є»</param>
+internal sealed record RecipeToBuy(Recipe Recipe, int Servings, IReadOnlyList<Guid> ExcludedItemIds);
 
 internal static class ShoppingListRules
 {
@@ -20,6 +25,52 @@ internal static class ShoppingListRules
         {
             throw new ConflictException($"У списку покупок може бути не більше {MaxItems} пунктів. Очистіть куплене.");
         }
+    }
+
+    /// <summary>
+    /// Додає продукти рецептів до списку (без SaveChanges): однакові сумуються між собою і з наявними.
+    /// Повертає кількість врахованих рядків.
+    /// </summary>
+    public static async Task<int> AddRecipesAsync(
+        IApplicationDbContext db, Guid userId, IReadOnlyList<RecipeToBuy> recipes, CancellationToken cancellationToken)
+    {
+        // Множимо без округлення: округлить ShoppingListMerger.Display уже готову суму
+        var byRecipe = recipes
+            .Select(x =>
+            {
+                var factor = QuantityScaler.Factor(x.Recipe.Servings, x.Servings);
+                return (x.Recipe, x.Servings, Needs: x.Recipe.IngredientGroups.OrderBy(g => g.Order)
+                    .SelectMany(g => g.Ingredients.OrderBy(i => i.Order))
+                    .Where(i => !x.ExcludedItemIds.Contains(i.Id))
+                    .Select(i => new ShoppingNeed(i.IngredientId, i.Amount * factor, i.UnitId))
+                    .ToList());
+            })
+            .Where(x => x.Needs.Count > 0)
+            .ToList();
+        if (byRecipe.Count == 0)
+        {
+            return 0;
+        }
+
+        var units = await db.Units.AsNoTracking().ToListAsync(cancellationToken);
+        var current = await db.ShoppingListItems.Where(i => i.UserId == userId && !i.IsChecked).ToListAsync(cancellationToken);
+        var added = ShoppingListMerger.Add(userId, current, byRecipe.SelectMany(x => x.Needs), units);
+        await EnsureHasRoomAsync(db, userId, added.Count, cancellationToken);
+        db.ShoppingListItems.AddRange(added);
+
+        var sources = await db.ShoppingListSources.Where(s => s.UserId == userId).ToDictionaryAsync(s => s.RecipeId, cancellationToken);
+        foreach (var (recipe, servings, _) in byRecipe)
+        {
+            if (sources.TryGetValue(recipe.Id, out var source))
+            {
+                source.AddServings(servings);
+            }
+            else
+            {
+                db.ShoppingListSources.Add(new ShoppingListSource(userId, recipe.Id, servings));
+            }
+        }
+        return byRecipe.Sum(x => x.Needs.Count);
     }
 
     /// <summary>Список порожній — починаємо спочатку: рецепти, з яких він був складений, уже неактуальні.</summary>
@@ -63,36 +114,50 @@ internal sealed class AddRecipeToShoppingListCommandHandler(IApplicationDbContex
             .Include(r => r.IngredientGroups).ThenInclude(g => g.Ingredients)
             .FirstAsync(r => r.Id == request.RecipeId, cancellationToken);
 
-        // Множимо без округлення: округлить ShoppingListMerger.Display уже готову суму
-        var factor = QuantityScaler.Factor(recipe.Servings, request.Servings);
-        var needs = recipe.IngredientGroups.OrderBy(g => g.Order)
-            .SelectMany(g => g.Ingredients.OrderBy(i => i.Order))
-            .Where(i => !request.ExcludedItemIds.Contains(i.Id))
-            .Select(i => new ShoppingNeed(i.IngredientId, i.Amount * factor, i.UnitId))
-            .ToList();
-        if (needs.Count == 0)
-        {
-            return new AddRecipeToShoppingListResult(0);
-        }
-
-        var units = await db.Units.AsNoTracking().ToListAsync(cancellationToken);
-        var current = await db.ShoppingListItems.Where(i => i.UserId == me && !i.IsChecked).ToListAsync(cancellationToken);
-        var added = ShoppingListMerger.Add(me, current, needs, units);
-        await ShoppingListRules.EnsureHasRoomAsync(db, me, added.Count, cancellationToken);
-        db.ShoppingListItems.AddRange(added);
-
-        var source = await db.ShoppingListSources.FirstOrDefaultAsync(s => s.UserId == me && s.RecipeId == recipe.Id, cancellationToken);
-        if (source is null)
-        {
-            db.ShoppingListSources.Add(new ShoppingListSource(me, recipe.Id, request.Servings));
-        }
-        else
-        {
-            source.AddServings(request.Servings);
-        }
-
+        var added = await ShoppingListRules.AddRecipesAsync(
+            db, me, [new RecipeToBuy(recipe, request.Servings, request.ExcludedItemIds)], cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
-        return new AddRecipeToShoppingListResult(needs.Count);
+        return new AddRecipeToShoppingListResult(added);
+    }
+}
+
+// ---------- Із сету меню ----------
+
+/// <param name="RecipesCount">Скільки різних рецептів сету враховано</param>
+public sealed record AddMenuToShoppingListResult(int AddedCount, int RecipesCount);
+
+/// <summary>
+/// POST /api/me/shopping-list/from-menu — продукти на весь сет: кожна страва — по порції на гостя.
+/// Страва, що є у двох днях, рахується двічі. Рецепти, які вже недоступні, пропускаються.
+/// </summary>
+public sealed record AddMenuToShoppingListCommand(Guid MenuSetId, int Guests) : IRequest<AddMenuToShoppingListResult>;
+
+public sealed class AddMenuToShoppingListCommandValidator : AbstractValidator<AddMenuToShoppingListCommand>
+{
+    public AddMenuToShoppingListCommandValidator()
+        => RuleFor(x => x.Guests).InclusiveBetween(MenuConstraints.MinGuests, MenuConstraints.MaxGuests);
+}
+
+internal sealed class AddMenuToShoppingListCommandHandler(IApplicationDbContext db, ICurrentUser currentUser, MenuReader reader)
+    : IRequestHandler<AddMenuToShoppingListCommand, AddMenuToShoppingListResult>
+{
+    public async Task<AddMenuToShoppingListResult> Handle(AddMenuToShoppingListCommand request, CancellationToken cancellationToken)
+    {
+        var me = currentUser.UserId ?? throw new UnauthorizedException();
+        await PublicMenus.GetAsync(db, request.MenuSetId, cancellationToken); // чернетка чи прихований — 404
+        var menu = await reader.WithContent().AsNoTracking().FirstAsync(m => m.Id == request.MenuSetId, cancellationToken);
+
+        var times = menu.RecipeIds.GroupBy(id => id).ToDictionary(g => g.Key, g => g.Count());
+        var ids = times.Keys.ToList();
+        var recipes = await PublicRecipes.Query(db).AsNoTracking()
+            .Include(r => r.IngredientGroups).ThenInclude(g => g.Ingredients)
+            .Where(r => ids.Contains(r.Id))
+            .ToListAsync(cancellationToken);
+
+        var added = await ShoppingListRules.AddRecipesAsync(
+            db, me, recipes.Select(r => new RecipeToBuy(r, request.Guests * times[r.Id], [])).ToList(), cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+        return new AddMenuToShoppingListResult(added, recipes.Count);
     }
 }
 

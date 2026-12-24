@@ -1,4 +1,5 @@
 using CulinarySocial.Application.Common.Interfaces;
+using CulinarySocial.Application.Common.Time;
 using Microsoft.EntityFrameworkCore;
 
 namespace CulinarySocial.Application.Features.Recipes.Common;
@@ -9,8 +10,10 @@ namespace CulinarySocial.Application.Features.Recipes.Common;
 /// виправляється наступною дією. ExecuteUpdate не чіпає UpdatedAt: лайк — не редагування рецепта.
 /// Без IgnoreQueryFilters: він вимкнув би фільтр м'якого видалення й у підзапиті — і видалені
 /// відгуки рахувалися б далі. DeletedAt == null у підзапиті — явний запобіжник.
+/// Разом із лічильниками оновлюється сьогоднішній рядок статистики. Минулі дні не переписуються:
+/// знятий сьогодні вчорашній лайк учорашнього графіка не змінює.
 /// </summary>
-internal sealed class RecipeCounters(IApplicationDbContext db)
+internal sealed class RecipeCounters(IApplicationDbContext db, IRecipeStatsStore stats, TimeProvider timeProvider)
 {
     public Task RefreshLikesAsync(Guid recipeId, CancellationToken cancellationToken)
         => RefreshLikesAsync([recipeId], cancellationToken);
@@ -26,6 +29,7 @@ internal sealed class RecipeCounters(IApplicationDbContext db)
         await db.Recipes
             .Where(r => ids.Contains(r.Id))
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.LikesCount, r => db.RecipeLikes.Count(l => l.RecipeId == r.Id)), cancellationToken);
+        await RefreshTodayAsync(ids, cancellationToken);
     }
 
     /// <summary>
@@ -47,6 +51,13 @@ internal sealed class RecipeCounters(IApplicationDbContext db)
                 r => db.CollectionRecipes.Where(x => x.RecipeId == r.Id)
                     .Join(db.Collections, x => x.CollectionId, c => c.Id, (x, c) => c.UserId)
                     .Distinct().Count()), cancellationToken);
+        await RefreshTodayAsync(ids, cancellationToken);
+    }
+
+    private Task RefreshTodayAsync(IReadOnlyCollection<Guid> recipeIds, CancellationToken cancellationToken)
+    {
+        var today = KyivTime.DateOf(timeProvider.GetUtcNow());
+        return stats.RefreshDayAsync(recipeIds, today, KyivTime.StartOf(today), KyivTime.StartOf(today.AddDays(1)), cancellationToken);
     }
 
     /// <summary>Середня оцінка й кількість — лише за невидаленими відгуками (фільтр м'якого видалення).</summary>

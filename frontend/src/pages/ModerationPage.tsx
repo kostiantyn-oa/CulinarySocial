@@ -1,16 +1,22 @@
-import { PagePlaceholder } from '../components/PagePlaceholder'
+import Stack from '@mui/material/Stack'
+import Tab from '@mui/material/Tab'
+import Tabs from '@mui/material/Tabs'
+import Typography from '@mui/material/Typography'
+import { useDocumentTitle } from '../app/useDocumentTitle'
+import { VerificationQueue } from '../features/moderation/VerificationQueue'
 
+/** /moderation. Зараз — заявки на верифікацію; скарги, інгредієнти й журнал додадуться на етапі 10. */
 export default function ModerationPage() {
+  useDocumentTitle('Панель модерації')
   return (
-    <PagePlaceholder
-      title="Панель модерації"
-      route="/moderation"
-      access="moderator"
-      stage={10}
-      items={[
-        "Скарги, заявки на верифікацію",
-        "Нові інгредієнти, журнал модерації",
-      ]}
-    />
+    <Stack spacing={3}>
+      <Typography variant="h4" component="h1">
+        Панель модерації
+      </Typography>
+      <Tabs value="verification" sx={{ borderBottom: 1, borderColor: 'divider' }}>
+        <Tab value="verification" label="Верифікація" />
+      </Tabs>
+      <VerificationQueue />
+    </Stack>
   )
 }

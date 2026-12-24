@@ -8,4 +8,10 @@ public interface IHtmlSanitizer
 {
     /// <summary>Очищений HTML або null, якщо після очищення не лишилося тексту.</summary>
     string? Sanitize(string? html);
+
+    /// <summary>
+    /// Текст блог-поста: те саме + мітки &lt;div data-embed data-id&gt; для рецептів, фото й відео.
+    /// Самих img та iframe і тут немає — їх малює сайт за міткою.
+    /// </summary>
+    string? SanitizeArticle(string? html);
 }

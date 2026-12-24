@@ -48,7 +48,7 @@ export function FollowButton({ userId, isFollowing, size = 'medium' }: FollowBut
       await (next ? usersApi.follow(userId) : usersApi.unfollow(userId))
       void queryClient.invalidateQueries({ queryKey: ['users'] })
       // Стрічка, головна й сторінки рецептів оновляться при наступному відкритті, а не «стрибнуть» зараз
-      for (const key of ['feed', 'home', 'recipes']) {
+      for (const key of ['feed', 'home', 'recipes', 'posts', 'menus']) {
         void queryClient.invalidateQueries({ queryKey: [key], refetchType: 'none' })
       }
     } catch (e) {

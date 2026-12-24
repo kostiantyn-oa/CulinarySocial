@@ -6,8 +6,6 @@ import {
   PointerSensor,
   useSensor,
   useSensors,
-  type Announcements,
-  type ScreenReaderInstructions,
 } from '@dnd-kit/core'
 import {
   rectSortingStrategy,
@@ -15,17 +13,7 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
-
-// Підказки для екранних читачів українською (за замовчуванням dnd-kit говорить англійською)
-const instructions: ScreenReaderInstructions = {
-  draggable: 'Щоб перемістити, натисніть пробіл або Enter, далі стрілки. Пробіл — покласти, Escape — скасувати.',
-}
-const announcements: Announcements = {
-  onDragStart: () => 'Елемент піднято.',
-  onDragOver: ({ over }) => (over ? 'Нове місце обрано.' : 'Елемент поза списком.'),
-  onDragEnd: ({ over }) => (over ? 'Елемент переміщено.' : 'Переміщення скасовано.'),
-  onDragCancel: () => 'Переміщення скасовано.',
-}
+import { sortableAccessibility } from './accessibility'
 
 interface SortableListProps {
   /** Стабільні id елементів (fieldId з useFieldArray) у поточному порядку */
@@ -50,7 +38,7 @@ export function SortableList({ ids, onMove, layout = 'list', children }: Sortabl
     <DndContext
       sensors={sensors}
       collisionDetection={closestCenter}
-      accessibility={{ announcements, screenReaderInstructions: instructions }}
+      accessibility={sortableAccessibility}
       onDragEnd={({ active, over }) => {
         if (!over || active.id === over.id) return
         const from = ids.indexOf(String(active.id))

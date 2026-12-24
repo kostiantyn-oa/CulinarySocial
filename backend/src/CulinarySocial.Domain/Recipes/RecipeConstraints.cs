@@ -18,6 +18,9 @@ public static class RecipeConstraints
     public const int MaxGalleryImages = 10;
     public const int MaxTags = 10;
 
+    /// <summary>Скільки своїх рецептів кухар може позначити фірмовими</summary>
+    public const int MaxSignatureRecipes = 5;
+
     public const int MinServings = 1;
     public const int MaxServings = 100;
     public const int MaxMinutes = 7 * 24 * 60; // тиждень (маринування, ферментація)

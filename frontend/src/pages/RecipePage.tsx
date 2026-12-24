@@ -19,6 +19,8 @@ import { DietProfileBanner } from '../features/recipes/page/DietProfileBanner'
 import { IngredientsPanel } from '../features/recipes/page/IngredientsPanel'
 import { RecipeGallery } from '../features/recipes/page/RecipeGallery'
 import { RecipeHeader } from '../features/recipes/page/RecipeHeader'
+import { MenusWithRecipe } from '../features/menus/MenuLists'
+import { useRegisterView } from '../features/recipes/page/useRegisterView'
 import { RelatedRecipes } from '../features/recipes/page/RelatedRecipes'
 import { RichTextBlock } from '../features/recipes/page/RichTextBlock'
 import { StepsList } from '../features/recipes/page/StepsList'
@@ -56,6 +58,7 @@ export default function RecipePage() {
     staleTime: 5 * 60_000,
   })
 
+  useRegisterView(recipe)
   useDocumentTitle(recipe?.title ?? (isError ? 'Рецепт не знайдено' : undefined))
 
   if (isPending) {
@@ -144,6 +147,7 @@ export default function RecipePage() {
 
       <RelatedRecipes title={`Більше від ${recipe.author.displayName}`} recipes={authorRecipes} showAuthor={false} />
       <RelatedRecipes title="Схожі рецепти" recipes={similarRecipes} />
+      {isPublished && <MenusWithRecipe recipeId={recipe.id} />}
 
       {user && assistant?.recipeSlug === slug && (
         <AssistantPanel

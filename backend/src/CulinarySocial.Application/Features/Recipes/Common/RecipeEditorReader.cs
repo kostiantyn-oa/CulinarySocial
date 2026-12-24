@@ -96,6 +96,8 @@ internal sealed class RecipeEditorReader(IApplicationDbContext db, IFileStorage 
             recipe.IsGlutenFree,
             recipe.IsLactoseFree,
             recipe.AllergenSlugs,
-            problems);
+            problems,
+            recipe.IsSignature,
+            await db.Recipes.CountAsync(r => r.AuthorId == recipe.AuthorId && r.IsSignature, cancellationToken));
     }
 }

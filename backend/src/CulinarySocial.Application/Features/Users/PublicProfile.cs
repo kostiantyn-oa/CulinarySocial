@@ -1,6 +1,7 @@
 using CulinarySocial.Application.Common.Exceptions;
 using CulinarySocial.Application.Common.Interfaces;
 using CulinarySocial.Application.Features.Auth.Common;
+using CulinarySocial.Application.Features.Chefs;
 using CulinarySocial.Application.Features.Me;
 using CulinarySocial.Domain.Recipes;
 using CulinarySocial.Domain.Users;
@@ -12,9 +13,9 @@ namespace CulinarySocial.Application.Features.Users;
 public sealed record ProfileCountsDto(int Recipes, int Followers, int Following);
 
 /// <summary>
-/// Публічний профіль /u/{username}. Харчовий профіль сюди не потрапляє ніколи (він приватний),
-/// кухарські поля (спеціалізація, досвід, місце роботи) — етап 8.
+/// Публічний профіль /u/{username}. Харчовий профіль сюди не потрапляє ніколи (він приватний).
 /// </summary>
+/// <param name="Chef">Лише для верифікованих кухарів</param>
 public sealed record PublicProfileDto(
     Guid Id,
     string UserName,
@@ -24,6 +25,7 @@ public sealed record PublicProfileDto(
     string? City,
     IReadOnlyList<SocialLinkDto> SocialLinks,
     bool IsVerified,
+    ChefProfileDto? Chef,
     DateTimeOffset JoinedAt,
     ProfileCountsDto Counts,
     bool IsMe,
@@ -60,6 +62,7 @@ internal sealed class GetPublicProfileQueryHandler(
                 f => f.FollowerId == user.Id && db.Users.Any(u => u.Id == f.FolloweeId && u.Status != UserStatus.Deactivated),
                 cancellationToken));
 
+        var isChef = user.HasRole(Role.Chef);
         var me = currentUser.UserId;
         var isFollowed = me is { } myId && myId != user.Id
             && await db.Follows.AnyAsync(f => f.FollowerId == myId && f.FolloweeId == user.Id, cancellationToken);
@@ -72,7 +75,8 @@ internal sealed class GetPublicProfileQueryHandler(
             user.Bio,
             user.City,
             user.SocialLinks.OrderBy(l => l.Type).Select(l => new SocialLinkDto(l.Type, l.Url)).ToList(),
-            user.HasRole(Role.Chef),
+            isChef,
+            isChef ? ChefProfileDto.From(await db.ChefProfiles.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == user.Id, cancellationToken)) : null,
             user.CreatedAt,
             counts,
             me == user.Id,

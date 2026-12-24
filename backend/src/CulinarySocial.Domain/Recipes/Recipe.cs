@@ -43,7 +43,7 @@ public sealed class Recipe : AuditableEntity, ISoftDeletable
     public string? TipsHtml { get; private set; }
     /// <summary>Історія рецепта (HTML з TinyMCE, очищений на бекенді).</summary>
     public string? StoryHtml { get; private set; }
-    /// <summary>Фірмовий рецепт кухаря (етап 8).</summary>
+    /// <summary>Фірмовий рецепт кухаря (до 5) — бейдж, місце вгорі профілю й добірка на головній.</summary>
     public bool IsSignature { get; private set; }
     public RecipeStatus Status { get; private set; }
     /// <summary>Зростає з кожним збереженням ОПУБЛІКОВАНОГО рецепта (правки чернетки її не змінюють).</summary>

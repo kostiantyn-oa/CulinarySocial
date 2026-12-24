@@ -4,11 +4,16 @@ using CulinarySocial.Application.Features.Adaptations;
 using CulinarySocial.Application.Features.Assistant.Common;
 using CulinarySocial.Application.Features.Auth.Common;
 using CulinarySocial.Application.Features.Auth.Google;
+using CulinarySocial.Application.Features.Blog;
+using CulinarySocial.Application.Features.Blog.Common;
 using CulinarySocial.Application.Features.Collections;
 using CulinarySocial.Application.Features.Comments;
+using CulinarySocial.Application.Features.Feed;
 using CulinarySocial.Application.Features.Me;
+using CulinarySocial.Application.Features.Menus;
 using CulinarySocial.Application.Features.Recipes.Common;
 using CulinarySocial.Application.Features.Reviews;
+using CulinarySocial.Application.Features.Verification;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -65,6 +70,20 @@ public static class DependencyInjection
 
         // Колекції
         services.AddScoped<CollectionReader>();
+
+        // Верифікація кухарів
+        services.AddScoped<VerificationReader>();
+
+        // Блог
+        services.AddScoped<BlogPostReader>();
+        services.AddScoped<BlogPostWriter>();
+
+        // Сети меню
+        services.AddScoped<MenuReader>();
+        services.AddScoped<MenuWriter>();
+
+        // Стрічка підписок (рецепти, пости, сети)
+        services.AddScoped<FollowingFeed>();
 
         // Culinary Assistant
         services.AddScoped<AssistantContext>();

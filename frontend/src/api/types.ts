@@ -78,7 +78,9 @@ export interface MediaResponse {
 // ---------- Рецепти ----------
 
 export type Difficulty = 'Easy' | 'Medium' | 'Hard'
-export type RecipeStatus = 'Draft' | 'Published' | 'Hidden'
+/** Однаковий для рецептів, постів і сетів меню */
+export type ContentStatus = 'Draft' | 'Published' | 'Hidden'
+export type RecipeStatus = ContentStatus
 
 /** Фото, на яке посилається рецепт (обкладинка, галерея, крок). */
 export interface MediaRef {
@@ -142,6 +144,9 @@ export interface RecipeEditorDto {
   allergenSlugs: string[]
   /** Що заважає публікації (порожньо — можна публікувати) */
   publishProblems: string[]
+  isSignature: boolean
+  /** Скільки фірмових рецептів у автора (ліміт — 5) */
+  signatureCount: number
 }
 
 export interface SaveRecipeRequest {
@@ -343,6 +348,8 @@ export interface MyProfileDto {
   city: string | null
   avatar: MediaRef | null
   socialLinks: SocialLinkDto[]
+  /** null — користувач не кухар */
+  chef: ChefProfileDto | null
 }
 
 export interface UpdateProfileRequest {
@@ -352,6 +359,7 @@ export interface UpdateProfileRequest {
   city: string | null
   avatarId: string | null
   socialLinks: SocialLinkDto[]
+  chef: ChefProfileDto | null
 }
 
 export interface DietProfileDto {
@@ -376,6 +384,8 @@ export interface PublicProfileDto {
   city: string | null
   socialLinks: SocialLinkDto[]
   isVerified: boolean
+  /** Лише для верифікованих кухарів */
+  chef: ChefProfileDto | null
   joinedAt: string
   counts: { recipes: number; followers: number; following: number }
   isMe: boolean
@@ -504,9 +514,12 @@ export type CommentTarget = { recipeId: string } | { postId: string } | { menuSe
 
 /** Запис стрічки підписок; 'Post' і 'MenuSet' додадуться на етапі 8 */
 export interface FeedItemDto {
-  type: 'Recipe'
+  type: 'Recipe' | 'Post' | 'MenuSet'
   publishedAt: string
+  /** Заповнене рівно одне з трьох — відповідно до type */
   recipe: RecipeCardDto | null
+  post: BlogPostCardDto | null
+  menu: MenuSetCardDto | null
 }
 
 export interface TopAuthorDto {
@@ -519,12 +532,14 @@ export interface TopAuthorDto {
 
 export interface HomeDto {
   /** null — гість */
-  fromFollowing: RecipeCardDto[] | null
+  fromFollowing: FeedItemDto[] | null
   popularThisWeek: RecipeCardDto[]
   signature: RecipeCardDto[]
   newRecipes: RecipeCardDto[]
   /** true — «Нове від кухарів», false — просто «Нові рецепти» (кухарів ще немає) */
   newRecipesFromChefs: boolean
+  menus: MenuSetCardDto[]
+  posts: BlogPostCardDto[]
   topAuthors: TopAuthorDto[]
 }
 
@@ -774,4 +789,319 @@ export interface RecognizedProductsDto {
   meta: AssistantMeta | null
   products: { id: string; name: string }[]
   unknown: string[]
+}
+
+// ---------- Кухарі й верифікація ----------
+
+export type ChefSpecialization =
+  | 'Baking'
+  | 'Desserts'
+  | 'Meat'
+  | 'Fish'
+  | 'Soups'
+  | 'Salads'
+  | 'Grill'
+  | 'Vegetarian'
+  | 'Vegan'
+  | 'Healthy'
+  | 'Kids'
+  | 'Ukrainian'
+  | 'WorldCuisine'
+  | 'Drinks'
+
+export interface ChefProfileDto {
+  specializations: ChefSpecialization[]
+  experience: string | null
+  workplace: string | null
+}
+
+export interface ChefCardDto {
+  author: AuthorSummaryDto
+  city: string | null
+  bio: string | null
+  specializations: ChefSpecialization[]
+  recipesCount: number
+  followersCount: number
+  isFollowedByMe: boolean
+}
+
+export type VerificationStatus = 'Pending' | 'Approved' | 'Rejected'
+
+export interface EligibilityDto {
+  isChef: boolean
+  emailConfirmed: boolean
+  publishedRecipes: number
+  requiredRecipes: number
+  hasPending: boolean
+  /** Після відмови: коли можна подати знову */
+  retryAt: string | null
+  canApply: boolean
+}
+
+export interface VerificationBody {
+  text: string
+  links: string[]
+  photoIds: string[]
+}
+
+export interface VerificationRequestDto {
+  id: string
+  text: string
+  links: string[]
+  photos: MediaRef[]
+  status: VerificationStatus
+  moderatorComment: string | null
+  createdAt: string
+  reviewedAt: string | null
+}
+
+export interface ModerationVerificationDto {
+  request: VerificationRequestDto
+  /** null — акаунт видалено */
+  applicant: AuthorSummaryDto | null
+  publishedRecipes: number
+  moderatorName: string | null
+  /** false — власна заявка: її розглядає інший модератор */
+  canReview: boolean
+}
+
+export interface SignatureStateDto {
+  isSignature: boolean
+  count: number
+  max: number
+}
+
+export interface SuggestResultDto {
+  recipes: { slug: string; title: string; cover: MediaRef | null }[]
+  authors: AuthorSummaryDto[]
+}
+
+// ---------- Блог ----------
+
+export interface TagRefDto {
+  slug: string
+  name: string
+}
+
+/** Тег у фільтрі блогу чи каталогу сетів; count — скільки за ним записів */
+export interface TagCountDto extends TagRefDto {
+  count: number
+}
+
+export interface BlogPostCardDto {
+  id: string
+  slug: string
+  title: string
+  /** Початок тексту */
+  excerpt: string | null
+  cover: MediaRef | null
+  author: AuthorSummaryDto
+  tags: TagRefDto[]
+  readingMinutes: number
+  likesCount: number
+  status: ContentStatus
+  publishedAt: string | null
+  updatedAt: string
+}
+
+export interface BlogPostDto {
+  id: string
+  slug: string
+  title: string
+  cover: MediaRef | null
+  author: AuthorSummaryDto
+  tags: TagRefDto[]
+  /** Очищений HTML із мітками <div data-embed data-id> */
+  contentHtml: string | null
+  images: MediaRef[]
+  /** Рецепти для міток — лише досі опубліковані */
+  recipes: RecipeCardDto[]
+  readingMinutes: number
+  likesCount: number
+  status: ContentStatus
+  publishedAt: string | null
+  updatedAt: string
+  isOwner: boolean
+  isLikedByMe: boolean
+  isAuthorFollowedByMe: boolean
+}
+
+export interface BlogPostEditorDto {
+  id: string
+  slug: string
+  status: ContentStatus
+  title: string
+  cover: MediaRef | null
+  contentHtml: string | null
+  images: MediaRef[]
+  recipes: RecipeCardDto[]
+  tagIds: string[]
+  readingMinutes: number
+  publishedAt: string | null
+  updatedAt: string
+  publishProblems: string[]
+}
+
+export interface SavePostRequest {
+  title: string
+  coverId: string | null
+  contentHtml: string | null
+  tagIds: string[]
+}
+
+export interface StatusCountsDto {
+  all: number
+  draft: number
+  published: number
+  hidden: number
+}
+
+export interface StudioPostsDto {
+  posts: PagedResult<BlogPostCardDto>
+  counts: StatusCountsDto
+}
+
+// ---------- Сети меню ----------
+
+/** Секції («Закуска», «Десерт») або дні («Меню на тиждень») */
+export type MenuLayout = 'Sections' | 'Days'
+
+export interface CookingTime {
+  /** Сума часу страв; null — час не вказано ніде */
+  minutes: number | null
+  /** У частини рецептів часу немає: сума — «щонайменше стільки» */
+  isPartial: boolean
+}
+
+export interface MenuSetCardDto {
+  id: string
+  slug: string
+  title: string
+  description: string | null
+  cover: MediaRef | null
+  author: AuthorSummaryDto
+  tags: TagRefDto[]
+  layout: MenuLayout
+  sectionsCount: number
+  recipesCount: number
+  time: CookingTime
+  likesCount: number
+  savesCount: number
+  status: ContentStatus
+  publishedAt: string | null
+  updatedAt: string
+}
+
+export interface MenuSectionDto {
+  id: string
+  /** null — день без назви */
+  title: string | null
+  time: CookingTime
+  recipes: RecipeCardDto[]
+}
+
+export interface MenuSetDto extends Omit<MenuSetCardDto, 'sectionsCount' | 'recipesCount'> {
+  sections: MenuSectionDto[]
+  /** Страви, рецепти яких видалено або приховано */
+  unavailableCount: number
+  isOwner: boolean
+  isLikedByMe: boolean
+  isSavedByMe: boolean
+  isAuthorFollowedByMe: boolean
+}
+
+export interface MenuEditorItemDto {
+  recipeId: string
+  /** null — рецепт недоступний */
+  recipe: RecipeCardDto | null
+  isAvailable: boolean
+}
+
+export interface MenuSetEditorDto {
+  id: string
+  slug: string
+  status: ContentStatus
+  title: string
+  description: string | null
+  cover: MediaRef | null
+  layout: MenuLayout
+  sections: { title: string | null; items: MenuEditorItemDto[] }[]
+  tagIds: string[]
+  publishedAt: string | null
+  updatedAt: string
+  publishProblems: string[]
+}
+
+export interface SaveMenuRequest {
+  title: string
+  description: string | null
+  coverId: string | null
+  layout: MenuLayout
+  sections: { title: string | null; recipeIds: string[] }[]
+  tagIds: string[]
+}
+
+export interface MenuIngredientDto {
+  name: string
+  note: string | null
+  isOptional: boolean
+  amount: number | null
+  unit: UnitRefDto | null
+  exactAmount: number | null
+}
+
+export interface MenuScaleDto {
+  guests: number
+  recipes: { recipeId: string; baseServings: number; ingredients: MenuIngredientDto[] }[]
+}
+
+export interface StudioMenusDto {
+  menus: PagedResult<MenuSetCardDto>
+  counts: StatusCountsDto
+}
+
+// ---------- Статистика в Студії ----------
+
+export type StatsDays = 7 | 30 | 90
+
+export interface ActivityTotalsDto {
+  views: number
+  likes: number
+  saves: number
+}
+
+export interface DailyActivityDto extends ActivityTotalsDto {
+  /** Київська дата, yyyy-MM-dd */
+  date: string
+}
+
+export interface RecipeStatsRowDto extends ActivityTotalsDto {
+  id: string
+  slug: string
+  title: string
+  cover: MediaRef | null
+}
+
+export interface StudioStatsDto {
+  days: number
+  from: string
+  to: string
+  current: ActivityTotalsDto
+  /** Такий самий попередній період */
+  previous: ActivityTotalsDto
+  followersCount: number
+  newFollowers: number
+  previousNewFollowers: number
+  daily: DailyActivityDto[]
+  recipes: RecipeStatsRowDto[]
+}
+
+export interface RecipeStatsDto {
+  id: string
+  slug: string
+  title: string
+  days: number
+  current: ActivityTotalsDto
+  previous: ActivityTotalsDto
+  daily: DailyActivityDto[]
 }

@@ -8,6 +8,7 @@ import type {
   RecipeEditorDto,
   RecipeScaleDto,
   SaveRecipeRequest,
+  SignatureStateDto,
 } from './types'
 
 /** Списки в query string — повторенням ключа (?diet=Vegan&diet=GlutenFree), як чекає ASP.NET Core. */
@@ -22,6 +23,8 @@ function toSearchParams(params: object): URLSearchParams {
 }
 
 export const recipesApi = {
+  /** «Фірмовий» — лише кухар, до 5 опублікованих рецептів */
+  setSignature: (id: string, isSignature: boolean) => api.put<SignatureStateDto>(`/recipes/${id}/signature`, { isSignature }).then((r) => r.data),
   // ---- редактор ----
   create: (body: SaveRecipeRequest) => api.post<RecipeEditorDto>('/recipes', body).then((r) => r.data),
   update: (id: string, body: SaveRecipeRequest) => api.put<RecipeEditorDto>(`/recipes/${id}`, body).then((r) => r.data),
@@ -39,6 +42,8 @@ export const recipesApi = {
     api.get<PagedResult<RecipeCardDto>>('/recipes', { params: toSearchParams(params), signal }).then((r) => r.data),
 
   // ---- лайк ----
+  /** Перегляд для статистики автора; «раз на день» — див. useRegisterView */
+  registerView: (id: string) => api.post(`/recipes/${id}/view`).then(() => undefined),
   like: (id: string) => api.post<LikeStateDto>(`/recipes/${id}/like`).then((r) => r.data),
   unlike: (id: string) => api.delete<LikeStateDto>(`/recipes/${id}/like`).then((r) => r.data),
 }

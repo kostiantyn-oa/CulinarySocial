@@ -19,9 +19,7 @@ public sealed class Comment : AuditableEntity
     }
 
     public Guid? RecipeId { get; private set; }
-    /// <summary>Блог — етап 8 (зовнішній ключ додасться разом із таблицею BlogPosts)</summary>
     public Guid? BlogPostId { get; private set; }
-    /// <summary>Сети меню — етап 8 (зовнішній ключ — разом із таблицею MenuSets)</summary>
     public Guid? MenuSetId { get; private set; }
     public Guid UserId { get; private set; }
     /// <summary>null — кореневий коментар</summary>
@@ -33,6 +31,12 @@ public sealed class Comment : AuditableEntity
 
     public static Comment ForRecipe(Guid recipeId, Guid userId, string text)
         => new(userId, text) { RecipeId = recipeId };
+
+    public static Comment ForPost(Guid blogPostId, Guid userId, string text)
+        => new(userId, text) { BlogPostId = blogPostId };
+
+    public static Comment ForMenu(Guid menuSetId, Guid userId, string text)
+        => new(userId, text) { MenuSetId = menuSetId };
 
     /// <summary>Відповідь на кореневий коментар; об'єкт обговорення — той самий, що в батька.</summary>
     public Comment Reply(Guid userId, string text)

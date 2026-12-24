@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import EditOutlined from '@mui/icons-material/EditOutlined'
+import RestaurantOutlined from '@mui/icons-material/RestaurantOutlined'
 import PlaceOutlined from '@mui/icons-material/PlaceOutlined'
 import VerifiedOutlined from '@mui/icons-material/VerifiedOutlined'
 import Alert from '@mui/material/Alert'
@@ -20,7 +21,11 @@ import { getErrorMessage, getProblem } from '../api/problem'
 import { usersApi } from '../api/users'
 import type { PublicProfileDto } from '../api/types'
 import { useDocumentTitle } from '../app/useDocumentTitle'
+import { UserPosts } from '../features/blog/UserPosts'
 import { UserCollections } from '../features/collections/UserCollections'
+import { SPECIALIZATION_LABELS } from '../features/chefs/chefLabels'
+import { SignatureRecipes } from '../features/chefs/SignatureRecipes'
+import { UserMenus } from '../features/menus/MenuLists'
 import { RecipeCard } from '../features/recipes/RecipeCard'
 import { UserReviewsList } from '../features/reviews/UserReviewsList'
 import { FollowButton } from '../features/users/FollowButton'
@@ -32,6 +37,8 @@ const RECIPES_PAGE_SIZE = 12
 
 const TABS = [
   { value: 'recipes', label: 'Рецепти' },
+  { value: 'blog', label: 'Блог' },
+  { value: 'menus', label: 'Сети меню' },
   { value: 'reviews', label: 'Відгуки' },
   { value: 'collections', label: 'Колекції' },
   { value: 'followers', label: 'Підписники' },
@@ -40,12 +47,11 @@ const TABS = [
 type TabValue = (typeof TABS)[number]['value']
 
 /**
- * Профіль /u/:username. Вкладки «Блог» і «Сети меню» — етап 8.
+ * Профіль /u/:username. Вкладки «Блог» і «Сети меню» — лише в кухарів.
  */
 export default function ProfilePage() {
   const { username = '' } = useParams()
   const [params, setParams] = useSearchParams()
-  const tab: TabValue = TABS.find((t) => t.value === params.get('tab'))?.value ?? 'recipes'
 
   const { data: profile, isPending, isError, error } = useQuery({
     queryKey: ['users', username, 'profile'],
@@ -66,19 +72,24 @@ export default function ProfilePage() {
     return <Alert severity={getProblem(error)?.status === 404 ? 'info' : 'error'}>{getProblem(error)?.status === 404 ? 'Користувача не знайдено.' : getErrorMessage(error)}</Alert>
   }
 
+  const visibleTabs = TABS.filter((t) => (t.value !== 'blog' && t.value !== 'menus') || profile.isVerified)
+  const tab: TabValue = visibleTabs.find((t) => t.value === params.get('tab'))?.value ?? 'recipes'
   const setTab = (value: TabValue) => setParams(value === 'recipes' ? {} : { tab: value }, { replace: true })
 
   return (
     <Stack spacing={4}>
       <ProfileHeader profile={profile} onOpenTab={setTab} />
+      {profile.isVerified && <SignatureRecipes userName={profile.userName} key={`s-${profile.userName}`} />}
 
       <Box>
         <Tabs value={tab} onChange={(_, v: TabValue) => setTab(v)} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 3 }}>
-          {TABS.map((t) => (
+          {visibleTabs.map((t) => (
             <Tab key={t.value} value={t.value} label={t.label} />
           ))}
         </Tabs>
         {tab === 'recipes' && <ProfileRecipes profile={profile} key={profile.userName} />}
+        {tab === 'blog' && <UserPosts userName={profile.userName} isMe={profile.isMe} key={`b-${profile.userName}`} />}
+        {tab === 'menus' && <UserMenus userName={profile.userName} isMe={profile.isMe} key={`m-${profile.userName}`} />}
         {tab === 'reviews' && <UserReviewsList userName={profile.userName} isMe={profile.isMe} key={`r-${profile.userName}`} />}
         {tab === 'collections' && <UserCollections userName={profile.userName} isMe={profile.isMe} key={`c-${profile.userName}`} />}
         {tab === 'followers' && <FollowList userName={profile.userName} direction="followers" key={`f-${profile.userName}`} />}
@@ -131,6 +142,24 @@ function ProfileHeader({ profile, onOpenTab }: { profile: PublicProfileDto; onOp
           )}
           <Typography>На сайті з {joined}</Typography>
         </Stack>
+
+        {profile.chef && (
+          <Stack spacing={1}>
+            {profile.chef.specializations.length > 0 && (
+              <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: 'wrap' }}>
+                {profile.chef.specializations.map((s) => (
+                  <Chip key={s} size="small" variant="outlined" clickable component={RouterLink} to={`/chefs?specialization=${s}`} label={SPECIALIZATION_LABELS[s]} />
+                ))}
+              </Stack>
+            )}
+            {(profile.chef.workplace || profile.chef.experience) && (
+              <Stack direction="row" spacing={0.75} sx={{ alignItems: 'flex-start' }}>
+                <RestaurantOutlined fontSize="small" sx={{ mt: 0.25 }} />
+                <Typography sx={{ overflowWrap: 'anywhere' }}>{[profile.chef.workplace, profile.chef.experience].filter(Boolean).join(' · ')}</Typography>
+              </Stack>
+            )}
+          </Stack>
+        )}
 
         {profile.bio && <Typography sx={{ whiteSpace: 'pre-line', maxWidth: 720 }}>{profile.bio}</Typography>}
 

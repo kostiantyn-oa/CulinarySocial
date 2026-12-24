@@ -1,4 +1,6 @@
+using CulinarySocial.Domain.Blog;
 using CulinarySocial.Domain.Comments;
+using CulinarySocial.Domain.Menus;
 using CulinarySocial.Domain.Recipes;
 using CulinarySocial.Domain.Users;
 using Microsoft.EntityFrameworkCore;
@@ -17,11 +19,15 @@ internal sealed class CommentConfiguration : IEntityTypeConfiguration<Comment>
 
         // Сторінка коренів обговорення й відповіді до них
         builder.HasIndex(c => new { c.RecipeId, c.ParentId, c.CreatedAt });
+        builder.HasIndex(c => new { c.BlogPostId, c.ParentId, c.CreatedAt });
+        builder.HasIndex(c => new { c.MenuSetId, c.ParentId, c.CreatedAt });
         builder.HasIndex(c => c.ParentId);
         builder.HasIndex(c => c.UserId);
 
-        // Рецепти й користувачі видаляються м'яко — каскад не потрібен
+        // Рецепти, пости, сети й користувачі видаляються м'яко — каскад не потрібен
         builder.HasOne<Recipe>().WithMany().HasForeignKey(c => c.RecipeId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<BlogPost>().WithMany().HasForeignKey(c => c.BlogPostId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<MenuSet>().WithMany().HasForeignKey(c => c.MenuSetId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<User>().WithMany().HasForeignKey(c => c.UserId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Comment>().WithMany().HasForeignKey(c => c.ParentId).OnDelete(DeleteBehavior.Restrict);
     }

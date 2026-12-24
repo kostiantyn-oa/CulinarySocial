@@ -10,15 +10,20 @@ import { feedApi } from '../api/feed'
 import { getErrorMessage } from '../api/problem'
 import { HeaderSearch } from '../app/layout/HeaderSearch'
 import { useDocumentTitle } from '../app/useDocumentTitle'
+import { CardRow } from '../components/CardRow'
 import { leftoversUrl } from '../features/assistant/leftoversUrl'
 import { IngredientAutocomplete } from '../features/dictionaries/IngredientAutocomplete'
 import { useAuth } from '../features/auth/useAuth'
+import { PostCard } from '../features/blog/PostCard'
+import { FeedCard } from '../features/feed/FeedCard'
+import { feedItemKey } from '../features/feed/feedItemKey'
 import { TopAuthors } from '../features/home/TopAuthors'
+import { MenuCard } from '../features/menus/MenuCard'
 import { RelatedRecipes } from '../features/recipes/page/RelatedRecipes'
 
 /**
  * Головна. Порожні блоки не показуються. Поле «Що є в холодильнику?» веде на пошук
- * за залишками з першим продуктом; сети меню й блоги — етап 8.
+ * за залишками з першим продуктом.
  */
 export default function HomePage() {
   const { user, status } = useAuth()
@@ -74,7 +79,13 @@ export default function HomePage() {
 
       {data && (
         <>
-          <RelatedRecipes title="Нове від ваших підписок" recipes={data.fromFollowing ?? []} more={{ to: '/feed', label: 'Уся стрічка' }} />
+          <CardRow
+            title="Нове від ваших підписок"
+            items={data.fromFollowing ?? []}
+            itemKey={feedItemKey}
+            renderItem={(item) => <FeedCard item={item} />}
+            more={{ to: '/feed', label: 'Уся стрічка' }}
+          />
           <RelatedRecipes
             title="Популярне за тиждень"
             recipes={data.popularThisWeek}
@@ -86,6 +97,8 @@ export default function HomePage() {
             recipes={data.newRecipes}
             more={{ to: data.newRecipesFromChefs ? '/recipes?verifiedOnly=true' : '/recipes', label: 'Усі рецепти' }}
           />
+          <CardRow title="Сети меню" items={data.menus} itemKey={(m) => m.id} renderItem={(m) => <MenuCard menu={m} />} more={{ to: '/menus', label: 'Усі сети' }} />
+          <CardRow title="Блоги кухарів" items={data.posts} itemKey={(p) => p.id} renderItem={(p) => <PostCard post={p} />} more={{ to: '/blog', label: 'Увесь блог' }} />
           <TopAuthors authors={data.topAuthors} />
         </>
       )}

@@ -101,6 +101,19 @@ internal sealed class RecipeCardLoader(IApplicationDbContext db, IFileStorage fi
         return await LoadAuthorsAsync(active, cancellationToken);
     }
 
+    /// <summary>Теги в порядку довідника.</summary>
+    public async Task<IReadOnlyList<(Guid Id, TagRefDto Tag)>> LoadTagsAsync(IEnumerable<Guid> tagIds, CancellationToken cancellationToken)
+    {
+        var ids = tagIds.Distinct().ToList();
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+        var tags = await db.Tags.AsNoTracking().Where(t => ids.Contains(t.Id)).OrderBy(t => t.SortOrder)
+            .Select(t => new { t.Id, t.Slug, t.Name }).ToListAsync(cancellationToken);
+        return tags.Select(t => (t.Id, new TagRefDto(t.Slug, t.Name))).ToList();
+    }
+
     public async Task<Dictionary<Guid, MediaRefDto>> LoadMediaAsync(List<Guid> mediaIds, CancellationToken cancellationToken)
     {
         if (mediaIds.Count == 0)

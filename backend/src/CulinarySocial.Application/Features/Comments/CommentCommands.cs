@@ -74,7 +74,7 @@ internal sealed class CreateCommentCommandHandler(IApplicationDbContext db, ICur
         }
         else
         {
-            comment = Comment.ForRecipe(target.RecipeId!.Value, me, request.Text);
+            comment = CommentTargets.NewComment(target, me, request.Text);
         }
 
         db.Comments.Add(comment);

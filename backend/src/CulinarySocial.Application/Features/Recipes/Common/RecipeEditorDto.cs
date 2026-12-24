@@ -9,6 +9,7 @@ public sealed record MediaRefDto(Guid Id, string Url, int Width, int Height);
 /// Рецепт для редактора: усі id рядків (їх редактор надсилає назад при наступному збереженні),
 /// дані для попереднього перегляду (фото, назви інгредієнтів) і причини, що заважають публікації.
 /// </summary>
+/// <param name="SignatureCount">Скільки фірмових рецептів у автора (ліміт — 5)</param>
 public sealed record RecipeEditorDto(
     Guid Id,
     string Slug,
@@ -37,7 +38,9 @@ public sealed record RecipeEditorDto(
     bool IsGlutenFree,
     bool IsLactoseFree,
     IReadOnlyList<string> AllergenSlugs,
-    IReadOnlyList<string> PublishProblems);
+    IReadOnlyList<string> PublishProblems,
+    bool IsSignature,
+    int SignatureCount);
 
 public sealed record EditorIngredientGroupDto(Guid Id, string? Title, IReadOnlyList<EditorIngredientDto> Ingredients);
 

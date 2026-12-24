@@ -1,5 +1,3 @@
-import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined'
-import ErrorOutlined from '@mui/icons-material/ErrorOutlined'
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined'
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
@@ -12,10 +10,10 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import type { RecipeEditorDto } from '../../../api/types'
 import { useAllergenNames } from '../../dictionaries/useDictionaries'
+import { SaveStatus } from '../../editor/SaveStatus'
+import type { SaveState } from '../../editor/useDraftSaver'
 import { dietLabels, STATUS_LABELS } from '../labels'
-import type { SaveState } from './useRecipeSaver'
-
-const time = (date: Date) => date.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' })
+import { SignatureToggle } from './SignatureToggle'
 
 interface EditorSidebarProps {
   server: RecipeEditorDto | null
@@ -25,9 +23,11 @@ interface EditorSidebarProps {
   onSave: () => void
   onPublish: () => void
   onDelete: () => void
+  /** «Фірмовий» змінюється окремим запитом, без збереження рецепта */
+  onServerChange: (server: RecipeEditorDto) => void
 }
 
-export function EditorSidebar({ server, state, dirty, publishing, onSave, onPublish, onDelete }: EditorSidebarProps) {
+export function EditorSidebar({ server, state, dirty, publishing, onSave, onPublish, onDelete, onServerChange }: EditorSidebarProps) {
   const allergenName = useAllergenNames()
   const status = server?.status ?? 'Draft'
   const saving = state.phase === 'saving'
@@ -43,7 +43,7 @@ export function EditorSidebar({ server, state, dirty, publishing, onSave, onPubl
             {server && status !== 'Draft' && <Typography variant="body2" color="textSecondary">версія {server.version}</Typography>}
           </Stack>
 
-          <SaveStatus state={state} dirty={dirty} isDraft={status === 'Draft'} hasServer={server !== null} />
+          <SaveStatus state={state} dirty={dirty} isDraft={status === 'Draft'} hasServer={server !== null} publishedName="Опублікований рецепт" />
 
           <Stack spacing={1}>
             <Button variant={status === 'Draft' ? 'outlined' : 'contained'} onClick={onSave} disabled={saving || publishing}>
@@ -82,6 +82,8 @@ export function EditorSidebar({ server, state, dirty, publishing, onSave, onPubl
             </Alert>
           )}
 
+          {server && status === 'Published' && <SignatureToggle server={server} onChange={onServerChange} />}
+
           {server && (diets.length > 0 || server.allergenSlugs.length > 0) && (
             <>
               <Divider />
@@ -116,42 +118,4 @@ export function EditorSidebar({ server, state, dirty, publishing, onSave, onPubl
       </CardContent>
     </Card>
   )
-}
-
-function SaveStatus({ state, dirty, isDraft, hasServer }: { state: SaveState; dirty: boolean; isDraft: boolean; hasServer: boolean }) {
-  if (state.phase === 'saving') {
-    return (
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-        <CircularProgress size={16} />
-        <Typography variant="body2">Зберігається…</Typography>
-      </Stack>
-    )
-  }
-  if (state.phase === 'error') {
-    return (
-      <Alert severity="error" icon={<ErrorOutlined fontSize="inherit" />}>
-        {state.message}
-      </Alert>
-    )
-  }
-  if (dirty) {
-    return (
-      <Typography variant="body2" color="textSecondary">
-        {isDraft
-          ? hasServer
-            ? 'Є незбережені зміни — автозбереження кожні 30 с.'
-            : 'Вкажіть назву — і чернетка збережеться автоматично.'
-          : 'Є незбережені зміни. Опублікований рецепт зберігається лише вручну.'}
-      </Typography>
-    )
-  }
-  if (state.savedAt) {
-    return (
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', color: 'success.main' }}>
-        <CheckCircleOutlined fontSize="small" />
-        <Typography variant="body2">Збережено о {time(state.savedAt)}</Typography>
-      </Stack>
-    )
-  }
-  return null
 }

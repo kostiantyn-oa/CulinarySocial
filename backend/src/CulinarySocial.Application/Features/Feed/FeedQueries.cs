@@ -2,21 +2,11 @@ using CulinarySocial.Application.Common.Exceptions;
 using CulinarySocial.Application.Common.Interfaces;
 using CulinarySocial.Application.Common.Models;
 using CulinarySocial.Application.Features.Recipes.Common;
-using CulinarySocial.Domain.Recipes;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace CulinarySocial.Application.Features.Feed;
-
-/// <summary>Вид запису стрічки. Блог-пости й сети меню додадуться на етапі 8.</summary>
-public enum FeedItemType
-{
-    Recipe,
-}
-
-/// <summary>Запис стрічки підписок: вид + дані саме цього виду (на етапі 8 поруч стануть Post і MenuSet).</summary>
-public sealed record FeedItemDto(FeedItemType Type, DateTimeOffset PublishedAt, RecipeCardDto? Recipe);
 
 // ---------- «Підписки» ----------
 
@@ -32,32 +22,14 @@ public sealed class GetFollowingFeedQueryValidator : AbstractValidator<GetFollow
     }
 }
 
-internal static class FollowingFeed
-{
-    public static IOrderedQueryable<Recipe> Recipes(IApplicationDbContext db, Guid userId)
-        => PublicRecipes.Query(db)
-            .Where(r => db.Follows.Any(f => f.FollowerId == userId && f.FolloweeId == r.AuthorId))
-            .OrderByDescending(r => r.PublishedAt)
-            .ThenBy(r => r.Id);
-}
-
-internal sealed class GetFollowingFeedQueryHandler(IApplicationDbContext db, ICurrentUser currentUser, RecipeCardLoader loader)
+internal sealed class GetFollowingFeedQueryHandler(ICurrentUser currentUser, FollowingFeed feed)
     : IRequestHandler<GetFollowingFeedQuery, PagedResult<FeedItemDto>>
 {
     public async Task<PagedResult<FeedItemDto>> Handle(GetFollowingFeedQuery request, CancellationToken cancellationToken)
     {
         var me = currentUser.UserId ?? throw new UnauthorizedException();
-        var recipes = FollowingFeed.Recipes(db, me);
-
-        var total = await recipes.CountAsync(cancellationToken);
-        var ids = await recipes
-            .Skip(Paging.Skip(request.Page, request.PageSize))
-            .Take(request.PageSize)
-            .Select(r => r.Id)
-            .ToListAsync(cancellationToken);
-
-        var cards = await loader.LoadAsync(ids, cancellationToken);
-        var items = cards.Select(c => new FeedItemDto(FeedItemType.Recipe, c.PublishedAt ?? c.UpdatedAt, c)).ToList();
+        var total = await feed.CountAsync(me, cancellationToken);
+        var items = await feed.LoadAsync(me, Paging.Skip(request.Page, request.PageSize), request.PageSize, cancellationToken);
         return new PagedResult<FeedItemDto>(items, request.Page, request.PageSize, total);
     }
 }

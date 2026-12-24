@@ -13,8 +13,9 @@ import { useNotify } from '../components/notify/useNotify'
 import { useAuth } from '../features/auth/useAuth'
 import { CollectionDialog } from '../features/collections/CollectionDialog'
 import { CollectionGrid } from '../features/collections/CollectionGrid'
+import { SavedMenus } from '../features/menus/MenuLists'
 
-/** «Мої колекції»: «Збережене» першим, далі власні. Редагування й видалення — на сторінці колекції. */
+/** «Мої колекції»: «Збережене» першим, далі власні, внизу — збережені сети меню. Редагування й видалення — на сторінці колекції. */
 export default function MyCollectionsPage() {
   const { user } = useAuth()
   const notify = useNotify()
@@ -41,6 +42,13 @@ export default function MyCollectionsPage() {
       {isPending && <CircularProgress aria-label="Завантаження колекцій" />}
       {isError && <Alert severity="error">{getErrorMessage(error)}</Alert>}
       {data && <CollectionGrid collections={data} showVisibility />}
+
+      <Stack component="section" spacing={2} sx={{ pt: 2 }}>
+        <Typography variant="h5" component="h2">
+          Збережені сети меню
+        </Typography>
+        <SavedMenus />
+      </Stack>
 
       {creating && (
         <CollectionDialog

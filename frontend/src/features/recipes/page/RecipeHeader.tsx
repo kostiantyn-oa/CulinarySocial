@@ -1,7 +1,6 @@
 import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined'
 import EditOutlined from '@mui/icons-material/EditOutlined'
 import PrintOutlined from '@mui/icons-material/PrintOutlined'
-import ShareOutlined from '@mui/icons-material/ShareOutlined'
 import StarOutlined from '@mui/icons-material/StarOutlined'
 import VerifiedOutlined from '@mui/icons-material/VerifiedOutlined'
 import Avatar from '@mui/material/Avatar'
@@ -13,7 +12,7 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { Link as RouterLink } from 'react-router-dom'
 import type { RecipeDetailDto } from '../../../api/types'
-import { useNotify } from '../../../components/notify/useNotify'
+import { ShareButton } from '../../../components/ShareButton'
 import { FollowButton } from '../../users/FollowButton'
 import { ratingsLabel } from '../../reviews/reviewLabels'
 import { useAllergenNames } from '../../dictionaries/useDictionaries'
@@ -29,23 +28,8 @@ interface RecipeHeaderProps {
 
 /** Шапка: назва, автор із «Підписатися», рейтинг, параметри, мітки дієт і алергенів, дії (лайк, зберегти, поділитися, друк, редагувати). */
 export function RecipeHeader({ recipe, onOpenAssistant }: RecipeHeaderProps) {
-  const notify = useNotify()
   const allergenName = useAllergenNames()
   const diets = dietLabels(recipe)
-
-  const share = async () => {
-    const url = window.location.href
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: recipe.title, url })
-      } else {
-        await navigator.clipboard.writeText(url)
-        notify('Посилання скопійовано.', { severity: 'success' })
-      }
-    } catch {
-      // користувач закрив вікно «Поділитися» — це не помилка
-    }
-  }
 
   const facts = [
     recipe.prepMinutes !== null && { label: 'Підготовка', value: formatMinutes(recipe.prepMinutes) },
@@ -149,9 +133,7 @@ export function RecipeHeader({ recipe, onOpenAssistant }: RecipeHeaderProps) {
       <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', displayPrint: 'none' }}>
         {recipe.status === 'Published' && <LikeButton recipe={recipe} />}
         {recipe.status === 'Published' && <SaveButton recipe={recipe} />}
-        <Button variant="outlined" startIcon={<ShareOutlined />} onClick={() => void share()}>
-          Поділитися
-        </Button>
+        <ShareButton title={recipe.title} />
         <Button variant="outlined" startIcon={<PrintOutlined />} onClick={() => window.print()}>
           Друк
         </Button>

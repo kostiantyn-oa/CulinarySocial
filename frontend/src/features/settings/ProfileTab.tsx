@@ -12,10 +12,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { meApi } from '../../api/me'
 import { applyFieldErrors, getErrorMessage, getProblem } from '../../api/problem'
-import type { MediaRef, MyProfileDto, SocialLinkType } from '../../api/types'
+import type { ChefSpecialization, MediaRef, MyProfileDto, SocialLinkType } from '../../api/types'
 import { muiField } from '../../components/form/muiField'
 import { useNotify } from '../../components/notify/useNotify'
 import { useAuth } from '../auth/useAuth'
+import { SpecializationPicker } from '../chefs/SpecializationPicker'
 import { ImageUpload } from '../media/ImageUpload'
 import { SOCIAL_LINKS } from './socialLinks'
 
@@ -26,6 +27,9 @@ interface ProfileForm {
   city: string
   avatar: MediaRef | null
   links: Record<SocialLinkType, string>
+  specializations: ChefSpecialization[]
+  experience: string
+  workplace: string
 }
 
 const BIO_MAX = 500
@@ -36,6 +40,9 @@ const toForm = (p: MyProfileDto): ProfileForm => ({
   bio: p.bio ?? '',
   city: p.city ?? '',
   avatar: p.avatar,
+  specializations: p.chef?.specializations ?? [],
+  experience: p.chef?.experience ?? '',
+  workplace: p.chef?.workplace ?? '',
   links: Object.fromEntries(SOCIAL_LINKS.map(({ type }) => [type, p.socialLinks.find((l) => l.type === type)?.url ?? ''])) as Record<SocialLinkType, string>,
 })
 
@@ -73,9 +80,17 @@ function ProfileForm({ initial }: { initial: MyProfileDto }) {
         city: values.city.trim() || null,
         avatarId: values.avatar?.id ?? null,
         socialLinks: sentLinks,
+        chef: initial.chef
+          ? {
+              specializations: values.specializations,
+              experience: values.experience.trim() || null,
+              workplace: values.workplace.trim() || null,
+            }
+          : null,
       })
       queryClient.setQueryData(['me', 'profile'], saved)
       void queryClient.invalidateQueries({ queryKey: ['users'] })
+      void queryClient.invalidateQueries({ queryKey: ['chefs'] })
       reset(toForm(saved))
       await reloadUser() // ім'я й аватар у шапці
       notify('Профіль збережено.', { severity: 'success' })
@@ -89,6 +104,13 @@ function ProfileForm({ initial }: { initial: MyProfileDto }) {
           linkErrors = true
         }
       })
+      for (const field of ['specializations', 'experience', 'workplace'] as const) {
+        const message = serverErrors[`chef.${field}`]?.[0]
+        if (message) {
+          setError(field, { type: 'server', message })
+          linkErrors = true
+        }
+      }
       const fieldErrors = applyFieldErrors(e, setError, ['displayName', 'userName', 'bio', 'city'])
       if (serverErrors.avatarId?.[0]) setFormError(serverErrors.avatarId[0])
       else if (!fieldErrors && !linkErrors) setFormError(getErrorMessage(e))
@@ -134,6 +156,37 @@ function ProfileForm({ initial }: { initial: MyProfileDto }) {
           <TextField label="Місто" fullWidth {...muiField(register('city'), errors.city)} slotProps={{ htmlInput: { maxLength: 100 } }} />
         </Grid>
       </Grid>
+
+      {initial.chef && (
+        <Stack spacing={2}>
+          <Typography variant="subtitle1">Профіль кухаря</Typography>
+          <Controller
+            control={control}
+            name="specializations"
+            render={({ field, fieldState }) => <SpecializationPicker value={field.value} onChange={field.onChange} error={fieldState.error?.message} />}
+          />
+          <Grid container spacing={2}>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <TextField
+                label="Місце роботи"
+                placeholder="Ресторан «Полтава», Київ"
+                fullWidth
+                {...muiField(register('workplace'), errors.workplace)}
+                slotProps={{ htmlInput: { maxLength: 150 } }}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <TextField
+                label="Досвід"
+                placeholder="12 років, з них 5 — шеф-кухар"
+                fullWidth
+                {...muiField(register('experience'), errors.experience)}
+                slotProps={{ htmlInput: { maxLength: 200 } }}
+              />
+            </Grid>
+          </Grid>
+        </Stack>
+      )}
 
       <Box>
         <Typography variant="subtitle1" gutterBottom>

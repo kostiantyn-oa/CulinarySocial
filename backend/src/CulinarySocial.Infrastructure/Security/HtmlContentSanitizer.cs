@@ -13,6 +13,7 @@ namespace CulinarySocial.Infrastructure.Security;
 internal sealed partial class HtmlContentSanitizer : IAppHtmlSanitizer
 {
     private readonly HtmlSanitizer _sanitizer = CreateSanitizer();
+    private readonly HtmlSanitizer _articleSanitizer = CreateArticleSanitizer();
 
     [GeneratedRegex("<[^>]+>")]
     private static partial Regex Tags();
@@ -29,6 +30,20 @@ internal sealed partial class HtmlContentSanitizer : IAppHtmlSanitizer
         // TinyMCE для порожнього поля повертає «<p></p>» або «<p>&nbsp;</p>» — це не текст
         var text = Tags().Replace(clean, string.Empty).Replace("&nbsp;", " ").Trim();
         return text.Length == 0 ? null : clean;
+    }
+
+    // Порожній пост (без тексту й міток) відсіює ArticleContent
+    public string? SanitizeArticle(string? html)
+        => string.IsNullOrWhiteSpace(html) ? null : _articleSanitizer.Sanitize(html).Trim();
+
+    private static HtmlSanitizer CreateArticleSanitizer()
+    {
+        var sanitizer = CreateSanitizer();
+        sanitizer.AllowedTags.Add("div");
+        sanitizer.AllowedAttributes.Add("data-embed");
+        sanitizer.AllowedAttributes.Add("data-id");
+        sanitizer.AllowedAttributes.Add("data-caption");
+        return sanitizer;
     }
 
     private static HtmlSanitizer CreateSanitizer()

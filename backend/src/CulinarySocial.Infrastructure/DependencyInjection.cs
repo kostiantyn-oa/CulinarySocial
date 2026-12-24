@@ -5,6 +5,7 @@ using CulinarySocial.Infrastructure.Persistence;
 using CulinarySocial.Infrastructure.Persistence.Interceptors;
 using CulinarySocial.Infrastructure.Persistence.Search;
 using CulinarySocial.Infrastructure.Persistence.Seeding;
+using CulinarySocial.Infrastructure.Persistence.Stats;
 using CulinarySocial.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -36,6 +37,9 @@ public static class DependencyInjection
         // Пошук, специфічний для PostgreSQL (ILIKE, pg_trgm)
         services.AddSingleton<IIngredientSearch, IngredientSearch>();
         services.AddSingleton<IRecipeTextSearch, RecipeTextSearch>();
+
+        // Статистика рецептів: атомарний INSERT … ON CONFLICT
+        services.AddScoped<IRecipeStatsStore, RecipeStatsStore>();
 
         // Безпека: без стану, тому singleton
         services.AddSingleton<IPasswordHasher, PasswordHasherService>();
