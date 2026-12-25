@@ -42,6 +42,7 @@ export const ACTION_LABELS: Record<ModerationActionType, string> = {
   IngredientApproved: 'Інгредієнт схвалено',
   IngredientRejected: 'Інгредієнт відхилено',
   IngredientMerged: "Інгредієнт об'єднано",
+  RolesChanged: 'Ролі змінено',
 }
 
 /** Адреса об'єкта для модератора: приховане він бачить, видалене — ні. */

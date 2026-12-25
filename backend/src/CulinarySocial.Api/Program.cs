@@ -79,6 +79,7 @@ app.MapControllers();
 
 await app.SeedDictionariesAsync();
 await app.EnsureAdminRolesAsync();
+await app.LoadSystemSettingsAsync(); // налаштування помічника з адмінки
 await app.BackfillRecipeStatsAsync();
 
 // dotnet run … -- --seed-demo: наповнити БД демо-даними й завершити роботу

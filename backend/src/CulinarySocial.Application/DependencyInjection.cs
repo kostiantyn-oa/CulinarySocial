@@ -1,5 +1,6 @@
 using System.Globalization;
 using CulinarySocial.Application.Common.Behaviors;
+using CulinarySocial.Application.Common.Options;
 using CulinarySocial.Application.Features.Adaptations;
 using CulinarySocial.Application.Features.Assistant.Common;
 using CulinarySocial.Application.Features.Auth.Common;
@@ -18,6 +19,7 @@ using CulinarySocial.Application.Features.Reviews;
 using CulinarySocial.Application.Features.Verification;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace CulinarySocial.Application;
 
@@ -102,6 +104,10 @@ public static class DependencyInjection
         services.AddScoped<AssistantQuota>();
         services.AddScoped<AssistantRunner>();
         services.AddScoped<AdaptationReader>();
+
+        // Налаштування помічника з адмінки поверх appsettings.json: один екземпляр у пам'яті
+        services.AddSingleton<AssistantOverridesStore>();
+        services.AddSingleton<IPostConfigureOptions<AssistantOptions>>(sp => sp.GetRequiredService<AssistantOverridesStore>());
 
         return services;
     }

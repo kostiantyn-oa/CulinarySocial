@@ -6,8 +6,8 @@ using Microsoft.Extensions.Logging;
 namespace CulinarySocial.Infrastructure.Persistence.Seeding;
 
 /// <summary>
-/// Заповнює довідники початковими даними. Ідемпотентний: додає лише відсутні записи
-/// (за slug або назвою), тож безпечно запускається при кожному старті й не чіпає правок адміністратора.
+/// Заповнює порожні довідники початковими даними. Непорожній довідник не чіпає: далі його веде адміністратор,
+/// і видалений чи перейменований ним запис не має з'являтися знову після перезапуску.
 /// </summary>
 public sealed class DictionarySeeder(AppDbContext db, ILogger<DictionarySeeder> logger)
 {
@@ -38,7 +38,11 @@ public sealed class DictionarySeeder(AppDbContext db, ILogger<DictionarySeeder> 
         CancellationToken cancellationToken)
         where T : DictionaryItem
     {
-        var existingSlugs = (await set.Select(x => x.Slug).ToListAsync(cancellationToken)).ToHashSet();
+        if (await set.AnyAsync(cancellationToken))
+        {
+            return 0;
+        }
+        var existingSlugs = new HashSet<string>();
         var added = 0;
 
         for (var i = 0; i < seeds.Count; i++)
@@ -56,7 +60,11 @@ public sealed class DictionarySeeder(AppDbContext db, ILogger<DictionarySeeder> 
 
     private async Task<int> SeedUnitsAsync(CancellationToken cancellationToken)
     {
-        var existing = (await db.Units.Select(u => u.Name).ToListAsync(cancellationToken)).ToHashSet();
+        if (await db.Units.AnyAsync(cancellationToken))
+        {
+            return 0;
+        }
+        var existing = new HashSet<string>();
         var added = 0;
 
         for (var i = 0; i < DictionarySeedData.Units.Count; i++)
@@ -74,7 +82,11 @@ public sealed class DictionarySeeder(AppDbContext db, ILogger<DictionarySeeder> 
 
     private async Task<int> SeedIngredientsAsync(CancellationToken cancellationToken)
     {
-        var existing = (await db.Ingredients.Select(i => i.Name).ToListAsync(cancellationToken)).ToHashSet();
+        if (await db.Ingredients.AnyAsync(cancellationToken))
+        {
+            return 0;
+        }
+        var existing = new HashSet<string>();
         var categories = await db.IngredientCategories.ToDictionaryAsync(c => c.Name, cancellationToken);
         var allergens = await db.Allergens.ToDictionaryAsync(a => a.Slug, cancellationToken);
         var added = 0;

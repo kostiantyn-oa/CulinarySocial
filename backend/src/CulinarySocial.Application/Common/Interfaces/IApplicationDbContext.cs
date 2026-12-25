@@ -11,6 +11,7 @@ using CulinarySocial.Domain.Moderation;
 using CulinarySocial.Domain.Notifications;
 using CulinarySocial.Domain.Recipes;
 using CulinarySocial.Domain.Reviews;
+using CulinarySocial.Domain.Settings;
 using CulinarySocial.Domain.Shopping;
 using CulinarySocial.Domain.Users;
 using Microsoft.EntityFrameworkCore;
@@ -73,6 +74,8 @@ public interface IApplicationDbContext
     DbSet<ContentAppeal> ContentAppeals { get; }
     DbSet<UserSanction> UserSanctions { get; }
     DbSet<ModerationAction> ModerationActions { get; }
+
+    DbSet<SystemSetting> SystemSettings { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

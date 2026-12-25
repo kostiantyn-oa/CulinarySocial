@@ -29,4 +29,7 @@ internal sealed class AccessTokenRevoker(IOptions<JwtOptions> options, TimeProvi
 
     /// <summary>У JWT час із точністю до секунди, тож токен, виданий тієї самої секунди, теж не діє.</summary>
     public bool IsRevoked(Guid userId, DateTime issuedAtUtc) => _revokedAt.TryGetValue(userId, out var at) && issuedAtUtc <= at;
+
+    public DateTime GetValidFrom(Guid userId, DateTime nowUtc)
+        => _revokedAt.TryGetValue(userId, out var at) && nowUtc < at.AddSeconds(1) ? at.AddSeconds(1) : nowUtc;
 }

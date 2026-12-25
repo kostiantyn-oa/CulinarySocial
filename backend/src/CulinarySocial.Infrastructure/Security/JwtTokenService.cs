@@ -10,7 +10,7 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace CulinarySocial.Infrastructure.Security;
 
-internal sealed class JwtTokenService(IOptions<JwtOptions> options, TimeProvider timeProvider) : IJwtTokenService
+internal sealed class JwtTokenService(IOptions<JwtOptions> options, TimeProvider timeProvider, IAccessTokenRevoker revoker) : IJwtTokenService
 {
     private readonly JwtOptions _options = options.Value;
     private readonly JsonWebTokenHandler _handler = new();
@@ -34,7 +34,7 @@ internal sealed class JwtTokenService(IOptions<JwtOptions> options, TimeProvider
             Audience = _options.Audience,
             Subject = new ClaimsIdentity(claims),
             IssuedAt = now.UtcDateTime,
-            NotBefore = now.UtcDateTime,
+            NotBefore = revoker.GetValidFrom(user.Id, now.UtcDateTime), // за цим часом перевіряється й дострокове скасування
             Expires = expiresAt.UtcDateTime,
             SigningCredentials = new SigningCredentials(
                 new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_options.Secret)),

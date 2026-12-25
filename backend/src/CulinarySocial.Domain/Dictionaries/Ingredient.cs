@@ -107,6 +107,18 @@ public sealed class Ingredient : AuditableEntity
         Status = IngredientStatus.Rejected;
     }
 
+    /// <summary>Адміністратор додає продукт, який модератор колись відхилив: та сама назва — той самий запис.</summary>
+    public void Reinstate(Guid categoryId)
+    {
+        if (Status != IngredientStatus.Rejected)
+        {
+            throw new DomainException("Повернути можна лише відхилений інгредієнт.");
+        }
+
+        CategoryId = categoryId;
+        Status = IngredientStatus.Approved;
+    }
+
     /// <summary>Пропозиція виявилась дублікатом: рецепти буде переведено на наявний інгредієнт.</summary>
     public void MergeInto(Guid targetIngredientId)
     {

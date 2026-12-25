@@ -9,7 +9,7 @@ internal static class AssistantSetup
 {
     /// <summary>
     /// Culinary Assistant: справжній клієнт або mock — за Assistant:Provider. Вибір робиться на кожен запит,
-    /// тож зміна в appsettings діє без перезапуску, а бізнес-логіка про нього не знає.
+    /// тож зміна в адмінці чи appsettings діє без перезапуску, а бізнес-логіка про нього не знає.
     /// </summary>
     public static void AddAssistant(this WebApplicationBuilder builder)
     {

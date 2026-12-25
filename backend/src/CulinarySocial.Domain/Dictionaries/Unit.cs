@@ -12,20 +12,8 @@ public sealed class Unit : Entity
 
     public Unit(string name, string abbreviation, UnitGroup group, decimal factorToBase, int sortOrder = 0)
     {
-        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(abbreviation))
-        {
-            throw new DomainException("Назва та скорочення одиниці обов'язкові.");
-        }
-        if (factorToBase <= 0)
-        {
-            throw new DomainException("Множник до базової одиниці має бути додатним.");
-        }
-
-        Name = name.Trim();
-        Abbreviation = abbreviation.Trim();
-        Group = group;
-        FactorToBase = factorToBase;
-        SortOrder = sortOrder;
+        Rename(name, abbreviation, sortOrder);
+        ChangeConversion(group, factorToBase);
     }
 
     public string Name { get; private set; } = null!;
@@ -33,6 +21,30 @@ public sealed class Unit : Entity
     public UnitGroup Group { get; private set; }
     public decimal FactorToBase { get; private set; }
     public int SortOrder { get; private set; }
+
+    public void Rename(string name, string abbreviation, int sortOrder)
+    {
+        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(abbreviation))
+        {
+            throw new DomainException("Назва та скорочення одиниці обов'язкові.");
+        }
+
+        Name = name.Trim();
+        Abbreviation = abbreviation.Trim();
+        SortOrder = sortOrder;
+    }
+
+    /// <summary>Лише для одиниці, яку ще ніде не вжито: інакше змінилися б кількості в готових рецептах.</summary>
+    public void ChangeConversion(UnitGroup group, decimal factorToBase)
+    {
+        if (factorToBase <= 0)
+        {
+            throw new DomainException("Множник до базової одиниці має бути додатним.");
+        }
+
+        Group = group;
+        FactorToBase = factorToBase;
+    }
 
     /// <summary>Чи можна перерахувати кількість з цієї одиниці в іншу.</summary>
     public bool IsConvertibleTo(Unit other)

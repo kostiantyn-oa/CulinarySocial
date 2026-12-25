@@ -1184,6 +1184,7 @@ export type ModerationActionType =
   | 'IngredientApproved'
   | 'IngredientRejected'
   | 'IngredientMerged'
+  | 'RolesChanged'
 
 /** Чому мій запис приховано */
 export interface HiddenContentDto {
@@ -1305,4 +1306,131 @@ export interface ModerationLogDto {
   createdAt: string
   item: ModeratedItemDto | null
   canRestore: boolean
+}
+
+// ---------- Адмін-панель ----------
+
+export interface MetricDto {
+  total: number
+  /** Нових за 7 днів */
+  current: number
+  /** Нових за попередні 7 днів */
+  previous: number
+}
+
+export interface DashboardDayDto {
+  date: string
+  users: number
+  recipes: number
+  /** Відгуки й коментарі разом */
+  discussions: number
+  views: number
+}
+
+export interface AdminDashboardDto {
+  from: string
+  to: string
+  users: MetricDto
+  recipes: MetricDto
+  reviews: MetricDto
+  activeUsers: number
+  previousActiveUsers: number
+  daily: DashboardDayDto[]
+  assistant: { enabled: boolean; isMock: boolean; callsToday: number; globalDailyLimit: number; weekRequests: number }
+}
+
+export type AdminUserFilter = 'All' | 'Chefs' | 'Moderators' | 'Admins' | 'Blocked' | 'Deactivated'
+
+export interface AdminUserDto {
+  user: AuthorSummaryDto
+  email: string
+  emailConfirmed: boolean
+  /** Без базової User */
+  roles: Role[]
+  isBlocked: boolean
+  /** null для заблокованого — безстроково */
+  blockedUntil: string | null
+  isDeactivated: boolean
+  createdAt: string
+  recipesCount: number
+  isMe: boolean
+}
+
+/** Довідники, які веде адміністратор (алергени закріплено регламентом ЄС) */
+export type AdminDictionaryType = 'categories' | 'cuisines' | 'tags' | 'units' | 'ingredient-categories'
+
+export interface AdminDictionaryItemDto {
+  id: string
+  name: string
+  slug: string | null
+  sortOrder: number
+  usageCount: number
+  /** Далі — лише в одиниць виміру */
+  abbreviation: string | null
+  group: UnitGroup | null
+  factorToBase: number | null
+}
+
+export interface DictionaryItemInput {
+  name: string
+  sortOrder: number | null
+  abbreviation: string | null
+  group: UnitGroup | null
+  factorToBase: number | null
+}
+
+export interface AdminIngredientDto extends Omit<IngredientInput, 'categoryId'> {
+  id: string
+  categoryId: string | null
+  recipesCount: number
+}
+
+export interface AiSettingsInput {
+  enabled: boolean
+  useMock: boolean
+  model: string
+  userDailyLimit: number
+  globalDailyLimit: number
+}
+
+export interface AiSettingsDto extends AiSettingsInput {
+  fallbackModel: string
+  /** Сам ключ сервер не віддає */
+  hasApiKey: boolean
+}
+
+export type AiRequestType = 'Substitute' | 'DietAdapt' | 'ScalingTips' | 'Ask' | 'SearchByDescription' | 'ParseIngredients' | 'RecognizePhoto'
+
+export interface AiDayDto {
+  date: string
+  answers: number
+  fromCache: number
+  failed: number
+}
+
+export interface AiTypeStatsDto {
+  type: AiRequestType
+  answers: number
+  fromCache: number
+  failed: number
+  positive: number
+  negative: number
+}
+
+export interface AiStatsDto {
+  days: number
+  answers: number
+  fromCache: number
+  failed: number
+  /** Скільки з відповідей — тестового режиму */
+  mock: number
+  tokens: number
+  averageMs: number | null
+  positive: number
+  negative: number
+  users: number
+  callsToday: number
+  globalDailyLimit: number
+  daily: AiDayDto[]
+  byType: AiTypeStatsDto[]
 }

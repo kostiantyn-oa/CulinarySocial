@@ -1625,6 +1625,22 @@ namespace CulinarySocial.Infrastructure.Persistence.Migrations
                     b.ToTable("ReviewPhotos", (string)null);
                 });
 
+            modelBuilder.Entity("CulinarySocial.Domain.Settings.SystemSetting", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("SystemSettings", (string)null);
+                });
+
             modelBuilder.Entity("CulinarySocial.Domain.Shopping.ShoppingListItem", b =>
                 {
                     b.Property<Guid>("Id")

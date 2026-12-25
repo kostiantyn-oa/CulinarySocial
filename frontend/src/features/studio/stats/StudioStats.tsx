@@ -1,16 +1,11 @@
-import { lazy, Suspense, useState } from 'react'
 import ArrowBackOutlined from '@mui/icons-material/ArrowBackOutlined'
 import RestaurantOutlined from '@mui/icons-material/RestaurantOutlined'
 import Alert from '@mui/material/Alert'
 import Avatar from '@mui/material/Avatar'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import Card from '@mui/material/Card'
-import CardContent from '@mui/material/CardContent'
 import CircularProgress from '@mui/material/CircularProgress'
-import Grid from '@mui/material/Grid'
 import Link from '@mui/material/Link'
-import Skeleton from '@mui/material/Skeleton'
 import Stack from '@mui/material/Stack'
 import Table from '@mui/material/Table'
 import TableBody from '@mui/material/TableBody'
@@ -18,29 +13,22 @@ import TableCell from '@mui/material/TableCell'
 import TableContainer from '@mui/material/TableContainer'
 import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
-import ToggleButton from '@mui/material/ToggleButton'
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link as RouterLink, useSearchParams } from 'react-router-dom'
 import { getErrorMessage } from '../../../api/problem'
 import { studioApi } from '../../../api/studio'
 import type { ActivityTotalsDto, DailyActivityDto, RecipeStatsRowDto, StatsDays } from '../../../api/types'
-import { formatFullDay } from './statsFormat'
-
-// recharts важить більше за решту Студії — вантажиться лише на цій вкладці
-const StatsCharts = lazy(() => import('./StatsCharts'))
-
-const PERIODS: { value: StatsDays; label: string }[] = [
-  { value: 7, label: '7 днів' },
-  { value: 30, label: '30 днів' },
-  { value: 90, label: '90 днів' },
-]
+import { DailyActivity } from '../../../components/charts/DailyActivity'
+import { metricDifference } from '../../../components/metricDifference'
+import { MetricTiles } from '../../../components/MetricTiles'
+import { PeriodToggle } from '../../../components/PeriodToggle'
+import { readPeriod } from '../../../components/periods'
 
 /** Студія → «Статистика». Період (?days=) і вибраний рецепт (?recipe=) — в URL. */
 export function StudioStats() {
   const [params, setParams] = useSearchParams()
-  const days = PERIODS.find((p) => String(p.value) === params.get('days'))?.value ?? 30
+  const days = readPeriod(params.get('days'), 30)
   const recipeId = params.get('recipe')
 
   const setParam = (name: string, value: string | null) => {
@@ -52,13 +40,7 @@ export function StudioStats() {
 
   return (
     <Stack spacing={3}>
-      <ToggleButtonGroup exclusive size="small" value={days} aria-label="Період" onChange={(_, value: StatsDays | null) => value && setParam('days', String(value))}>
-        {PERIODS.map((p) => (
-          <ToggleButton key={p.value} value={p.value} sx={{ textTransform: 'none', px: 2 }}>
-            {p.label}
-          </ToggleButton>
-        ))}
-      </ToggleButtonGroup>
+      <PeriodToggle value={days} onChange={(value) => setParam('days', String(value))} />
       {recipeId ? (
         <RecipeStats id={recipeId} days={days} onBack={() => setParam('recipe', null)} />
       ) : (
@@ -144,83 +126,35 @@ interface TilesProps {
 }
 
 function Tiles({ current, previous, followers }: TilesProps) {
-  const tiles = [
-    { label: 'Перегляди', value: current.views, before: previous.views },
-    { label: 'Лайки', value: current.likes, before: previous.likes },
-    { label: 'Збереження', value: current.saves, before: previous.saves },
-    ...(followers ? [{ label: 'Нові підписники', value: followers.current, before: followers.previous, note: `Усього: ${followers.total}` }] : []),
-  ]
   return (
-    <Grid container spacing={2}>
-      {tiles.map((tile) => (
-        <Grid key={tile.label} size={{ xs: 6, md: followers ? 3 : 4 }}>
-          <Card sx={{ height: '100%' }}>
-            <CardContent>
-              <Typography variant="body2" color="textSecondary">
-                {tile.label}
-              </Typography>
-              <Typography variant="h4" component="p">
-                {tile.value.toLocaleString('uk-UA')}
-              </Typography>
-              <Typography variant="body2" color="textSecondary">
-                {difference(tile.value, tile.before)}
-              </Typography>
-              {'note' in tile && (
-                <Typography variant="body2" color="textSecondary">
-                  {tile.note}
-                </Typography>
-              )}
-            </CardContent>
-          </Card>
-        </Grid>
-      ))}
-    </Grid>
+    <MetricTiles
+      metrics={[
+        { label: 'Перегляди', value: current.views, notes: [metricDifference(current.views, previous.views)] },
+        { label: 'Лайки', value: current.likes, notes: [metricDifference(current.likes, previous.likes)] },
+        { label: 'Збереження', value: current.saves, notes: [metricDifference(current.saves, previous.saves)] },
+        ...(followers
+          ? [{ label: 'Нові підписники', value: followers.current, notes: [metricDifference(followers.current, followers.previous), `Усього: ${followers.total}`] }]
+          : []),
+      ]}
+    />
   )
 }
 
-/** Різниця числом, а не відсотками: «+300 %» від одного лайка лише вводить в оману. */
-function difference(value: number, before: number) {
-  if (value === before) return 'Як і за попередній період'
-  const delta = Math.abs(value - before).toLocaleString('uk-UA')
-  return value > before ? `↑ на ${delta} більше, ніж раніше` : `↓ на ${delta} менше, ніж раніше`
-}
-
-/** Графіки й ті самі дані таблицею — для екранних читачів і точних чисел. */
 function Activity({ daily }: { daily: DailyActivityDto[] }) {
-  const [asTable, setAsTable] = useState(false)
   return (
-    <Stack spacing={1}>
-      <Suspense fallback={<Skeleton variant="rounded" height={320} />}>
-        <StatsCharts daily={daily} />
-      </Suspense>
-      <Button size="small" onClick={() => setAsTable((v) => !v)} aria-expanded={asTable} sx={{ alignSelf: 'flex-start' }}>
-        {asTable ? 'Сховати таблицю' : 'Показати таблицею'}
-      </Button>
-      {asTable && (
-        <TableContainer sx={{ maxHeight: 360, border: 1, borderColor: 'divider', borderRadius: 1 }}>
-          <Table size="small" stickyHeader>
-            <TableHead>
-              <TableRow>
-                <TableCell>День</TableCell>
-                <TableCell align="right">Перегляди</TableCell>
-                <TableCell align="right">Лайки</TableCell>
-                <TableCell align="right">Збереження</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {[...daily].reverse().map((d) => (
-                <TableRow key={d.date}>
-                  <TableCell>{formatFullDay(d.date)}</TableCell>
-                  <TableCell align="right">{d.views}</TableCell>
-                  <TableCell align="right">{d.likes}</TableCell>
-                  <TableCell align="right">{d.saves}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      )}
-    </Stack>
+    <DailyActivity
+      daily={daily}
+      charts={[
+        { title: 'Перегляди за днями', series: [{ key: 'views', label: 'Перегляди' }] },
+        {
+          title: 'Лайки й збереження за днями',
+          series: [
+            { key: 'likes', label: 'Лайки' },
+            { key: 'saves', label: 'Збереження' },
+          ],
+        },
+      ]}
+    />
   )
 }
 

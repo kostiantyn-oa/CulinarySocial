@@ -6,7 +6,7 @@ import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
 import Typography from '@mui/material/Typography'
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
-import { hasRole } from '../../features/auth/useCurrentUser'
+import { hasRole, isModerator } from '../../features/auth/useCurrentUser'
 import type { CurrentUser } from '../../features/auth/types'
 import { useAuth } from '../../features/auth/useAuth'
 
@@ -34,7 +34,7 @@ export function UserMenu({ user }: { user: CurrentUser }) {
     { to: '/settings', label: 'Налаштування' },
   ]
   const staffLinks = [
-    ...(hasRole(user, 'Moderator') ? [{ to: '/moderation', label: 'Панель модерації' }] : []),
+    ...(isModerator(user) ? [{ to: '/moderation', label: 'Панель модерації' }] : []),
     ...(hasRole(user, 'Admin') ? [{ to: '/admin', label: 'Адмін-панель' }] : []),
   ]
 

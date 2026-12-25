@@ -134,6 +134,23 @@ public sealed class User : AuditableEntity
         _roles.RemoveAll(r => r.Role == role);
     }
 
+    /// <summary>Повний перелік ролей з адмінки; базова User лишається завжди.</summary>
+    /// <returns>Що саме змінилося — для журналу</returns>
+    public (IReadOnlyList<Role> Added, IReadOnlyList<Role> Removed) SetRoles(IEnumerable<Role> roles)
+    {
+        if (IsDeactivated)
+        {
+            throw new DomainException("Цей акаунт видалено: ролі змінити не можна.");
+        }
+
+        var wanted = roles.Append(Role.User).ToHashSet();
+        var added = wanted.Where(r => !HasRole(r)).Order().ToList();
+        var removed = _roles.Select(r => r.Role).Where(r => !wanted.Contains(r)).Order().ToList();
+        added.ForEach(AddRole);
+        removed.ForEach(RemoveRole);
+        return (added, removed);
+    }
+
     public bool IsBlocked(DateTimeOffset now)
         => Status == UserStatus.Blocked && (BlockedUntil is null || BlockedUntil > now);
 

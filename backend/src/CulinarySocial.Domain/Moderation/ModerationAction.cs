@@ -21,6 +21,8 @@ public enum ModerationActionType
     IngredientApproved,
     IngredientRejected,
     IngredientMerged,
+    /// <summary>Адміністратор надав або зняв ролі</summary>
+    RolesChanged,
 }
 
 /// <summary>

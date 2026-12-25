@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from 'react'
-import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
@@ -11,15 +10,15 @@ import DialogTitle from '@mui/material/DialogTitle'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { moderationApi } from '../../api/moderation'
-import { getErrorMessage, getProblem } from '../../api/problem'
-import type { IngredientDto, IngredientInput, PendingIngredientDto } from '../../api/types'
+import { getErrorMessage } from '../../api/problem'
+import type { IngredientDto, PendingIngredientDto } from '../../api/types'
 import { useNotify } from '../../components/notify/useNotify'
 import { formatDate } from '../../lib/date'
 import { plural } from '../../lib/plural'
 import { IngredientAutocomplete } from '../dictionaries/IngredientAutocomplete'
 import { UserName } from '../users/UserLabel'
-import { IngredientFields } from './IngredientFields'
-import { ingredientErrors } from './ingredientErrors'
+import { IngredientDialog } from './IngredientDialog'
+import { EMPTY_INGREDIENT } from './ingredientErrors'
 import { QueueList } from './QueueList'
 import { ReasonDialog } from './ReasonDialog'
 import { useModerated } from './useModerated'
@@ -99,59 +98,18 @@ interface IngredientDialogProps {
 
 function ApproveDialog({ item, onClose, onDone }: IngredientDialogProps) {
   const notify = useNotify()
-  const [value, setValue] = useState<IngredientInput>({ name: item.name, categoryId: '', isVegan: false, isVegetarian: false, isBasic: false, allergenIds: [], synonyms: [] })
-  const [errors, setErrors] = useState<Partial<Record<keyof IngredientInput, string>>>({})
-  const [formError, setFormError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-
-  const submit = async (event: FormEvent) => {
-    event.preventDefault()
-    if (!value.categoryId) return setErrors({ categoryId: 'Оберіть категорію.' })
-    setBusy(true)
-    setFormError(null)
-    try {
-      await moderationApi.approveIngredient(item.id, value)
-      notify('Інгредієнт додано до довідника.', { severity: 'success' })
-      onDone()
-      onClose()
-    } catch (e) {
-      const fields = ingredientErrors(getProblem(e)?.errors)
-      setErrors(fields)
-      if (Object.keys(fields).length === 0) setFormError(getErrorMessage(e))
-      setBusy(false)
-    }
-  }
-
   return (
-    <Dialog open onClose={busy ? undefined : onClose} maxWidth="sm" fullWidth>
-      <Box component="form" onSubmit={(e) => void submit(e)} noValidate sx={{ display: 'contents' }}>
-        <DialogTitle>Схвалити інгредієнт</DialogTitle>
-        <DialogContent>
-          <Stack spacing={2} sx={{ pt: 1 }}>
-            <IngredientFields
-              value={value}
-              errors={errors}
-              onChange={(next) => {
-                setValue(next)
-                setErrors({})
-              }}
-            />
-            <Typography variant="body2" color="textSecondary">
-              Мітки дієт і алергени рецептів із цим інгредієнтом перерахуються автоматично.
-            </Typography>
-            {formError && <Alert severity="error">{formError}</Alert>}
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={onClose} disabled={busy}>
-            Скасувати
-          </Button>
-          <Button type="submit" variant="contained" disabled={busy}>
-            Схвалити
-          </Button>
-        </DialogActions>
-      </Box>
-    </Dialog>
+    <IngredientDialog
+      title="Схвалити інгредієнт"
+      submitLabel="Схвалити"
+      initial={{ ...EMPTY_INGREDIENT, name: item.name }}
+      onClose={onClose}
+      onSubmit={async (value) => {
+        await moderationApi.approveIngredient(item.id, value)
+        notify('Інгредієнт додано до довідника.', { severity: 'success' })
+        onDone()
+      }}
+    />
   )
 }
 

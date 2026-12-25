@@ -9,7 +9,7 @@ public enum AssistantProvider
 
 /// <summary>
 /// Culinary Assistant. Усе, крім ApiKey, — в appsettings.json; ключ — лише в user-secrets.
-/// На етапі 10 увімкнення, модель і ліміти змінюватимуться в адмінці (SystemSettings).
+/// Увімкнення, тестовий режим, модель і ліміти адміністратор змінює в адмінці — див. AssistantOverridesStore.
 /// </summary>
 public sealed class AssistantOptions
 {

@@ -2,7 +2,7 @@ using CulinarySocial.Domain.Common;
 
 namespace CulinarySocial.Domain.Assistant;
 
-/// <summary>Сценарій помічника. Зберігається рядком: журнал читатимуть в адмінці (етап 10).</summary>
+/// <summary>Сценарій помічника. Зберігається рядком: журнал читає адмінка.</summary>
 public enum AiRequestType
 {
     Substitute,

@@ -14,6 +14,7 @@ using CulinarySocial.Domain.Moderation;
 using CulinarySocial.Domain.Notifications;
 using CulinarySocial.Domain.Recipes;
 using CulinarySocial.Domain.Reviews;
+using CulinarySocial.Domain.Settings;
 using CulinarySocial.Domain.Shopping;
 using CulinarySocial.Domain.Users;
 using Microsoft.EntityFrameworkCore;
@@ -79,6 +80,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<ContentAppeal> ContentAppeals => Set<ContentAppeal>();
     public DbSet<UserSanction> UserSanctions => Set<UserSanction>();
     public DbSet<ModerationAction> ModerationActions => Set<ModerationAction>();
+
+    // Налаштування з адмінки
+    public DbSet<SystemSetting> SystemSettings => Set<SystemSetting>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
