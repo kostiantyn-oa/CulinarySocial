@@ -33,6 +33,11 @@ public static class DependencyInjection
         // Обробники залежать від інтерфейсу, а отримують той самий scoped AppDbContext
         services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<DictionarySeeder>();
+        services.AddScoped(sp => new DemoDataSeeder(
+            connectionString,
+            sp.GetRequiredService<IPasswordHasher>(),
+            sp.GetRequiredService<IHtmlSanitizer>(),
+            sp.GetRequiredService<TimeProvider>()));
 
         // Пошук, специфічний для PostgreSQL (ILIKE, pg_trgm)
         services.AddSingleton<IIngredientSearch, IngredientSearch>();

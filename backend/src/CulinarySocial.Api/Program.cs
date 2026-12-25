@@ -81,4 +81,11 @@ await app.SeedDictionariesAsync();
 await app.EnsureAdminRolesAsync();
 await app.BackfillRecipeStatsAsync();
 
+// dotnet run … -- --seed-demo: наповнити БД демо-даними й завершити роботу
+if (DemoDataInitializer.IsRequested(args))
+{
+    await app.SeedDemoDataAsync(args);
+    return;
+}
+
 await app.RunAsync();
