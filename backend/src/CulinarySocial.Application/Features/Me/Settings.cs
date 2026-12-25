@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CulinarySocial.Application.Features.Me;
 
-/// <summary>Вигляд сайту, збережений у профілі: на новому пристрої тема така сама. Сповіщення — етап 9.</summary>
+/// <summary>Вигляд сайту, збережений у профілі: на новому пристрої тема така сама. Сповіщення — окремо: NotificationSettings.cs.</summary>
 /// <param name="IsSaved">false — користувач ще не обирав тему: фронтенд збереже ту, що вже обрана в браузері</param>
 public sealed record SettingsDto(ThemeMode ThemeMode, AccentColor AccentColor, bool IsSaved);
 

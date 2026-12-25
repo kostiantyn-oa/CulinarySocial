@@ -1,6 +1,7 @@
 using CulinarySocial.Application.Common.Exceptions;
 using CulinarySocial.Application.Common.Interfaces;
 using CulinarySocial.Application.Common.Models;
+using CulinarySocial.Application.Features.Notifications;
 using CulinarySocial.Application.Features.Recipes.Common;
 using CulinarySocial.Domain.Chefs;
 using CulinarySocial.Domain.Recipes;
@@ -97,7 +98,7 @@ public sealed class RejectVerificationCommandValidator : AbstractValidator<Rejec
             .MaximumLength(VerificationConstraints.CommentMaxLength).WithMessage($"Не більше {VerificationConstraints.CommentMaxLength} символів.");
 }
 
-internal sealed class ReviewVerificationCommandHandler(IApplicationDbContext db, ICurrentUser currentUser, TimeProvider timeProvider)
+internal sealed class ReviewVerificationCommandHandler(IApplicationDbContext db, ICurrentUser currentUser, TimeProvider timeProvider, Notifier notifier)
     : IRequestHandler<ApproveVerificationCommand>, IRequestHandler<RejectVerificationCommand>
 {
     public async Task Handle(ApproveVerificationCommand request, CancellationToken cancellationToken)
@@ -112,14 +113,16 @@ internal sealed class ReviewVerificationCommandHandler(IApplicationDbContext db,
         {
             db.ChefProfiles.Add(new ChefProfile(user.Id, now));
         }
-        await db.SaveChangesAsync(cancellationToken); // заявка, роль і профіль — однією транзакцією
-        // сповіщення про рішення — етап 9, запис у журнал модерації — етап 10
+        notifier.VerificationReviewed(verification);
+        await db.SaveChangesAsync(cancellationToken); // заявка, роль, профіль і сповіщення — однією транзакцією
+        // запис у журнал модерації — етап 10
     }
 
     public async Task Handle(RejectVerificationCommand request, CancellationToken cancellationToken)
     {
         var (verification, moderatorId) = await LoadAsync(request.Id, cancellationToken);
         verification.Reject(moderatorId, request.Comment, timeProvider.GetUtcNow());
+        notifier.VerificationReviewed(verification);
         await db.SaveChangesAsync(cancellationToken);
     }
 

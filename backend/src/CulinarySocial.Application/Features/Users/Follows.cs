@@ -1,6 +1,7 @@
 using CulinarySocial.Application.Common.Exceptions;
 using CulinarySocial.Application.Common.Interfaces;
 using CulinarySocial.Application.Common.Models;
+using CulinarySocial.Application.Features.Notifications;
 using CulinarySocial.Application.Features.Recipes.Common;
 using CulinarySocial.Domain.Users;
 using FluentValidation;
@@ -14,7 +15,7 @@ namespace CulinarySocial.Application.Features.Users;
 /// <summary>POST /api/users/{id}/follow — ідемпотентно: повторна підписка нічого не змінює.</summary>
 public sealed record FollowUserCommand(Guid UserId) : IRequest;
 
-internal sealed class FollowUserCommandHandler(IApplicationDbContext db, ICurrentUser currentUser, TimeProvider timeProvider)
+internal sealed class FollowUserCommandHandler(IApplicationDbContext db, ICurrentUser currentUser, TimeProvider timeProvider, Notifier notifier)
     : IRequestHandler<FollowUserCommand>
 {
     public async Task Handle(FollowUserCommand request, CancellationToken cancellationToken)
@@ -31,14 +32,14 @@ internal sealed class FollowUserCommandHandler(IApplicationDbContext db, ICurren
         }
 
         db.Follows.Add(Follow.Create(me, request.UserId, timeProvider.GetUtcNow())); // на себе — DomainException
+        await notifier.FollowedAsync(me, request.UserId, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
-        // сповіщення «новий підписник» — етап 9
     }
 }
 
 public sealed record UnfollowUserCommand(Guid UserId) : IRequest;
 
-internal sealed class UnfollowUserCommandHandler(IApplicationDbContext db, ICurrentUser currentUser)
+internal sealed class UnfollowUserCommandHandler(IApplicationDbContext db, ICurrentUser currentUser, Notifier notifier)
     : IRequestHandler<UnfollowUserCommand>
 {
     public async Task Handle(UnfollowUserCommand request, CancellationToken cancellationToken)
@@ -48,6 +49,7 @@ internal sealed class UnfollowUserCommandHandler(IApplicationDbContext db, ICurr
         if (follow is not null)
         {
             db.Follows.Remove(follow);
+            await notifier.UnfollowedAsync(me, request.UserId, cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
         }
     }

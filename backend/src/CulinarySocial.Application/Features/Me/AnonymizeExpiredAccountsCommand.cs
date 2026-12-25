@@ -11,7 +11,7 @@ namespace CulinarySocial.Application.Features.Me;
 /// <summary>
 /// Фонова задача (раз на годину): акаунти, видалені понад 30 днів тому, знеособлюються.
 /// Рецепти, пости й сети меню видаляються (м'яко); підписки, лайки, колекції, збережені сети, список покупок,
-/// «Мої версії», профіль кухаря й заявки, сесії — повністю; відгуки й коментарі лишаються з підписом «Видалений користувач». Обробляє порціями, щоб не тримати довгу транзакцію.
+/// сповіщення, «Мої версії», профіль кухаря й заявки, сесії — повністю; відгуки й коментарі лишаються з підписом «Видалений користувач». Обробляє порціями, щоб не тримати довгу транзакцію.
 /// </summary>
 public sealed record AnonymizeExpiredAccountsCommand(int BatchSize = 50) : IRequest<int>;
 
@@ -68,6 +68,7 @@ internal sealed class AnonymizeExpiredAccountsCommandHandler(IApplicationDbConte
             db.VerificationRequests.RemoveRange(await db.VerificationRequests.Where(r => r.UserId == id).ToListAsync(cancellationToken));
             db.CommentLikes.RemoveRange(await db.CommentLikes.Where(l => l.UserId == id).ToListAsync(cancellationToken));
             db.Follows.RemoveRange(await db.Follows.Where(f => f.FollowerId == id || f.FolloweeId == id).ToListAsync(cancellationToken));
+            db.Notifications.RemoveRange(await db.Notifications.Where(n => n.UserId == id || n.ActorId == id).ToListAsync(cancellationToken));
             db.RefreshTokens.RemoveRange(await db.RefreshTokens.Where(t => t.UserId == id).ToListAsync(cancellationToken));
             db.EmailTokens.RemoveRange(await db.EmailTokens.Where(t => t.UserId == id).ToListAsync(cancellationToken));
             db.UserSettings.RemoveRange(await db.UserSettings.Where(s => s.UserId == id).ToListAsync(cancellationToken));

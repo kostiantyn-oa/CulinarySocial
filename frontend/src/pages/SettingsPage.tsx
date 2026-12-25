@@ -8,18 +8,20 @@ import { useDocumentTitle } from '../app/useDocumentTitle'
 import { AccountTab } from '../features/settings/AccountTab'
 import { AppearanceTab } from '../features/settings/AppearanceTab'
 import { DietTab } from '../features/settings/DietTab'
+import { NotificationsTab } from '../features/settings/NotificationsTab'
 import { ProfileTab } from '../features/settings/ProfileTab'
 
 const TABS = [
   { value: 'profile', label: 'Профіль' },
   { value: 'diet', label: 'Харчовий профіль' },
   { value: 'account', label: 'Акаунт і безпека' },
+  { value: 'notifications', label: 'Сповіщення' },
   { value: 'appearance', label: 'Вигляд' },
 ] as const
 
 type TabValue = (typeof TABS)[number]['value']
 
-/** /settings?tab=… — вкладка в URL, тож можна дати пряме посилання («Змінити можна в налаштуваннях»). Сповіщення — етап 9. */
+/** /settings?tab=… — вкладка в URL, тож можна дати пряме посилання («Змінити можна в налаштуваннях»). */
 export default function SettingsPage() {
   useDocumentTitle('Налаштування')
   const [params, setParams] = useSearchParams()
@@ -39,6 +41,7 @@ export default function SettingsPage() {
         {tab === 'profile' && <ProfileTab />}
         {tab === 'diet' && <DietTab />}
         {tab === 'account' && <AccountTab />}
+        {tab === 'notifications' && <NotificationsTab />}
         {tab === 'appearance' && <AppearanceTab />}
       </Box>
     </Stack>

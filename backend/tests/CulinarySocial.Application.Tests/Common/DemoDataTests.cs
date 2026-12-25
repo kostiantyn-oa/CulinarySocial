@@ -8,6 +8,7 @@ using CulinarySocial.Domain.Collections;
 using CulinarySocial.Domain.Comments;
 using CulinarySocial.Domain.Dictionaries;
 using CulinarySocial.Domain.Menus;
+using CulinarySocial.Domain.Notifications;
 using CulinarySocial.Domain.Recipes;
 using CulinarySocial.Domain.Reviews;
 using CulinarySocial.Domain.Users;
@@ -108,6 +109,25 @@ public class DemoDataTests
         Graph.Of<Recipe>().Where(r => r.AuthorId == vegan && !r.IsVegan).Select(r => r.Title).ShouldBeEmpty();
         Graph.Of<Recipe>().Where(r => r.IsSignature).GroupBy(r => r.AuthorId)
             .Where(g => g.Count() > RecipeConstraints.MaxSignatureRecipes).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Notifications_AreForDemoUsersAboutOthersActions()
+    {
+        var users = Graph.Of<User>().Select(u => u.Id).ToHashSet();
+        var items = DemoNotifications.Build(
+            new DemoActivity(
+                users,
+                Graph.Of<Recipe>().Where(r => r.Status == RecipeStatus.Published).ToList(), Graph.Of<BlogPost>().ToList(), Graph.Of<MenuSet>().ToList(),
+                Graph.Of<Follow>().ToList(), Graph.Of<Review>().ToList(), Graph.Of<Comment>().ToList()),
+            Now);
+
+        (items.Count > 0).ShouldBeTrue();
+        items.Where(n => n.ActorId is null || n.ActorId == n.UserId || !users.Contains(n.UserId)).ShouldBeEmpty();
+        items.Where(n => n.CreatedAt > Now || n.ReadAt > Now).ShouldBeEmpty();
+        // Про те, що з'явилося до підписки, не сповіщаємо
+        var follows = Graph.Of<Follow>().ToDictionary(f => (f.FollowerId, f.FolloweeId), f => f.CreatedAt);
+        items.Where(n => n.Type == NotificationType.NewRecipe && follows[(n.UserId, n.ActorId!.Value)] >= n.CreatedAt).ShouldBeEmpty();
     }
 
     private static void NoDuplicates<T>(IEnumerable<T> keys)

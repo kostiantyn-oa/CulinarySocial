@@ -1,6 +1,7 @@
 using CulinarySocial.Application.Common.Exceptions;
 using CulinarySocial.Application.Common.Interfaces;
 using CulinarySocial.Application.Common.Security;
+using CulinarySocial.Application.Features.Notifications;
 using CulinarySocial.Application.Features.Recipes.Common;
 using CulinarySocial.Domain.Reviews;
 using FluentValidation;
@@ -76,7 +77,7 @@ public sealed class CreateReviewCommandValidator : AbstractValidator<CreateRevie
 }
 
 internal sealed class CreateReviewCommandHandler(
-    IApplicationDbContext db, ICurrentUser currentUser, RecipeCounters counters, ReviewReader reader)
+    IApplicationDbContext db, ICurrentUser currentUser, RecipeCounters counters, ReviewReader reader, Notifier notifier)
     : IRequestHandler<CreateReviewCommand, ReviewDto>
 {
     public async Task<ReviewDto> Handle(CreateReviewCommand request, CancellationToken cancellationToken)
@@ -99,9 +100,9 @@ internal sealed class CreateReviewCommandHandler(
         var review = Review.Create(recipeId, me, request.Rating, request.Text, request.PhotoIds);
         review.AttachAdaptation(request.AdaptationId);
         db.Reviews.Add(review);
+        await notifier.ReviewAddedAsync(review, authorId, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         await counters.RefreshRatingAsync(recipeId, cancellationToken);
-        // сповіщення «новий відгук до твого рецепта» — етап 9
 
         return await reader.BuildAsync(review.Id, cancellationToken);
     }
@@ -152,7 +153,7 @@ internal sealed class UpdateReviewCommandHandler(
 /// <summary>DELETE /api/reviews/{id} — власник або модератор; м'яко, рейтинг перераховується.</summary>
 public sealed record DeleteReviewCommand(Guid ReviewId) : IRequest;
 
-internal sealed class DeleteReviewCommandHandler(IApplicationDbContext db, ICurrentUser currentUser, RecipeCounters counters)
+internal sealed class DeleteReviewCommandHandler(IApplicationDbContext db, ICurrentUser currentUser, RecipeCounters counters, Notifier notifier)
     : IRequestHandler<DeleteReviewCommand>
 {
     public async Task Handle(DeleteReviewCommand request, CancellationToken cancellationToken)
@@ -167,6 +168,7 @@ internal sealed class DeleteReviewCommandHandler(IApplicationDbContext db, ICurr
 
         review.SetAuthorsChoice(false);
         db.Reviews.Remove(review); // м'яко — інтерцептор заповнить DeletedAt
+        await notifier.ReviewDeletedAsync(review.Id, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         await counters.RefreshRatingAsync(review.RecipeId, cancellationToken);
     }
@@ -188,7 +190,7 @@ public sealed class ReplyToReviewCommandValidator : AbstractValidator<ReplyToRev
 }
 
 internal sealed class ReplyToReviewCommandHandler(
-    IApplicationDbContext db, ICurrentUser currentUser, ReviewReader reader, TimeProvider timeProvider)
+    IApplicationDbContext db, ICurrentUser currentUser, ReviewReader reader, TimeProvider timeProvider, Notifier notifier)
     : IRequestHandler<ReplyToReviewCommand, ReviewDto>
 {
     public async Task<ReviewDto> Handle(ReplyToReviewCommand request, CancellationToken cancellationToken)
@@ -200,7 +202,12 @@ internal sealed class ReplyToReviewCommandHandler(
             throw new ForbiddenAccessException("Відповідати на відгуки може лише автор рецепта.");
         }
 
+        var isFirstReply = review.AuthorReply is null;
         review.SetAuthorReply(request.Text, timeProvider.GetUtcNow());
+        if (isFirstReply)
+        {
+            await notifier.ReviewRepliedAsync(review, me, cancellationToken);
+        }
         await db.SaveChangesAsync(cancellationToken);
         return await reader.BuildAsync(review.Id, cancellationToken);
     }
@@ -214,7 +221,7 @@ internal sealed class ReplyToReviewCommandHandler(
 /// </summary>
 public sealed record SetAuthorsChoiceCommand(Guid ReviewId, bool IsAuthorsChoice) : IRequest<ReviewDto>;
 
-internal sealed class SetAuthorsChoiceCommandHandler(IApplicationDbContext db, ICurrentUser currentUser, ReviewReader reader)
+internal sealed class SetAuthorsChoiceCommandHandler(IApplicationDbContext db, ICurrentUser currentUser, ReviewReader reader, Notifier notifier)
     : IRequestHandler<SetAuthorsChoiceCommand, ReviewDto>
 {
     public async Task<ReviewDto> Handle(SetAuthorsChoiceCommand request, CancellationToken cancellationToken)
@@ -234,9 +241,12 @@ internal sealed class SetAuthorsChoiceCommandHandler(IApplicationDbContext db, I
             previous.ForEach(r => r.SetAuthorsChoice(false));
         }
 
+        if (request.IsAuthorsChoice && !review.IsAuthorsChoice)
+        {
+            await notifier.AuthorsChoiceAsync(review, me, cancellationToken);
+        }
         review.SetAuthorsChoice(request.IsAuthorsChoice);
         await db.SaveChangesAsync(cancellationToken);
-        // сповіщення «Вибір автора» — етап 9
         return await reader.BuildAsync(review.Id, cancellationToken);
     }
 }

@@ -1,18 +1,16 @@
 import { useState } from 'react'
 import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined'
 import MenuIcon from '@mui/icons-material/Menu'
-import NotificationsOutlined from '@mui/icons-material/NotificationsOutlined'
 import AppBar from '@mui/material/AppBar'
-import Badge from '@mui/material/Badge'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Container from '@mui/material/Container'
 import IconButton from '@mui/material/IconButton'
 import Toolbar from '@mui/material/Toolbar'
-import Tooltip from '@mui/material/Tooltip'
 import { NavLink, Link as RouterLink } from 'react-router-dom'
 import { useAuth } from '../../features/auth/useAuth'
 import { hasRole } from '../../features/auth/useCurrentUser'
+import { NotificationBell } from '../../features/notifications/NotificationBell'
 import { CreateMenu } from './CreateMenu'
 import { HeaderSearch } from './HeaderSearch'
 import { Logo } from './Logo'
@@ -29,7 +27,6 @@ export function Header() {
   const { status, user } = useAuth()
   const isChef = hasRole(user, 'Chef')
   const [drawerOpen, setDrawerOpen] = useState(false)
-  const unreadCount = 0 // етап 9: GET /api/me/notifications/unread-count
 
   return (
     <AppBar position="sticky" sx={{ displayPrint: 'none' }}>
@@ -97,13 +94,7 @@ export function Header() {
               <Box sx={{ display: { xs: 'none', md: 'block' } }}>
                 <CreateMenu isChef={isChef} />
               </Box>
-              <Tooltip title="Сповіщення">
-                <IconButton component={RouterLink} to="/notifications" aria-label="Сповіщення">
-                  <Badge badgeContent={unreadCount} color="primary" max={99}>
-                    <NotificationsOutlined />
-                  </Badge>
-                </IconButton>
-              </Tooltip>
+              <NotificationBell userId={user.id} />
               <UserMenu user={user} />
             </>
           ) : (

@@ -1105,3 +1105,49 @@ export interface RecipeStatsDto {
   previous: ActivityTotalsDto
   daily: DailyActivityDto[]
 }
+
+// ---------- Сповіщення ----------
+
+export type NotificationType =
+  | 'NewRecipe'
+  | 'NewPost'
+  | 'NewMenuSet'
+  | 'NewComment'
+  | 'CommentReply'
+  | 'NewReview'
+  | 'ReviewReply'
+  | 'NewFollower'
+  | 'AuthorsChoice'
+  | 'VerificationApproved'
+  | 'VerificationRejected'
+  | 'ContentHidden'
+
+export interface NotificationTargetDto {
+  kind: 'Recipe' | 'Post' | 'MenuSet'
+  id: string
+  slug: string
+  title: string
+  /** false — видалено або приховано: назву показуємо без посилання */
+  isAvailable: boolean
+}
+
+export interface NotificationDto {
+  id: string
+  type: NotificationType
+  /** null — рішення модератора або акаунт видалено */
+  actor: AuthorSummaryDto | null
+  target: NotificationTargetDto | null
+  text: string | null
+  createdAt: string
+  isRead: boolean
+}
+
+/** true — такі сповіщення надходять */
+export interface NotificationSettingsDto {
+  newContent: boolean
+  comments: boolean
+  replies: boolean
+  reviews: boolean
+  followers: boolean
+  authorsChoice: boolean
+}

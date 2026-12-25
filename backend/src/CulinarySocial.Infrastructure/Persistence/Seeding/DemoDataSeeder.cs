@@ -2,12 +2,15 @@ using CulinarySocial.Application.Common.Interfaces;
 using CulinarySocial.Application.Common.Seeding.Demo;
 using CulinarySocial.Domain.Common;
 using CulinarySocial.Domain.Dictionaries;
+using CulinarySocial.Domain.Recipes;
 using Microsoft.EntityFrameworkCore;
 
 namespace CulinarySocial.Infrastructure.Persistence.Seeding;
 
 /// <param name="RemovedRecipes">Назви рецептів, прибраних із сайту перед наповненням</param>
-public sealed record DemoSeedResult(bool AlreadySeeded, DemoGraph? Graph, IReadOnlyList<string> RemovedRecipes);
+/// <param name="Graph">null — демо-дані вже були в базі</param>
+/// <param name="Notifications">Скільки сповіщень додано</param>
+public sealed record DemoSeedResult(DemoGraph? Graph, IReadOnlyList<string> RemovedRecipes, int Notifications);
 
 /// <summary>
 /// Записує демо-дані одним SaveChanges в одній транзакції: або все, або нічого.
@@ -22,13 +25,14 @@ public sealed class DemoDataSeeder(string connectionString, IPasswordHasher pass
             .Options;
         await using var db = new AppDbContext(options);
 
-        // Повторний запуск нічого не робить: інакше зникли б додані вручну фото
+        var now = timeProvider.GetUtcNow();
+
+        // Повторний запуск не чіпає наявного (інакше зникли б додані вручну фото), лише додає сповіщення, якщо їх ще немає
         if (await db.Users.AnyAsync(u => u.Email.EndsWith(DemoUser.EmailDomain), cancellationToken))
         {
-            return new DemoSeedResult(true, null, []);
+            return new DemoSeedResult(null, [], await AddNotificationsAsync(db, now, cancellationToken));
         }
 
-        var now = timeProvider.GetUtcNow();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
         var removed = new List<string>();
@@ -56,8 +60,32 @@ public sealed class DemoDataSeeder(string connectionString, IPasswordHasher pass
         }
 
         await db.SaveChangesAsync(cancellationToken);
+        var notifications = await AddNotificationsAsync(db, now, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return new DemoSeedResult(false, graph, removed);
+        return new DemoSeedResult(graph, removed, notifications);
+    }
+
+    private static async Task<int> AddNotificationsAsync(AppDbContext db, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var userIds = (await db.Users.Where(u => u.Email.EndsWith(DemoUser.EmailDomain)).Select(u => u.Id).ToListAsync(cancellationToken)).ToHashSet();
+        if (await db.Notifications.AnyAsync(n => userIds.Contains(n.UserId), cancellationToken))
+        {
+            return 0;
+        }
+
+        var notifications = DemoNotifications.Build(
+            new DemoActivity(
+                userIds,
+                await db.Recipes.AsNoTracking().Where(r => r.Status == RecipeStatus.Published).ToListAsync(cancellationToken),
+                await db.BlogPosts.AsNoTracking().Where(p => p.Status == ContentStatus.Published).ToListAsync(cancellationToken),
+                await db.MenuSets.AsNoTracking().Where(m => m.Status == ContentStatus.Published).ToListAsync(cancellationToken),
+                await db.Follows.AsNoTracking().ToListAsync(cancellationToken),
+                await db.Reviews.AsNoTracking().ToListAsync(cancellationToken),
+                await db.Comments.AsNoTracking().Where(c => !c.IsDeleted).ToListAsync(cancellationToken)),
+            now);
+        db.Notifications.AddRange(notifications);
+        await db.SaveChangesAsync(cancellationToken);
+        return notifications.Count;
     }
 
     private static async Task<DemoDictionaries> LoadDictionariesAsync(AppDbContext db, CancellationToken cancellationToken)

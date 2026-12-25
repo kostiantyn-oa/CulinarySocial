@@ -1,6 +1,7 @@
 using CulinarySocial.Application.Common.Exceptions;
 using CulinarySocial.Application.Common.Interfaces;
 using CulinarySocial.Application.Common.Security;
+using CulinarySocial.Application.Features.Notifications;
 using CulinarySocial.Application.Features.Recipes.Common;
 using CulinarySocial.Domain.Comments;
 using FluentValidation;
@@ -53,7 +54,7 @@ public sealed class CreateCommentCommandValidator : AbstractValidator<CreateComm
     }
 }
 
-internal sealed class CreateCommentCommandHandler(IApplicationDbContext db, ICurrentUser currentUser, CommentReader reader)
+internal sealed class CreateCommentCommandHandler(IApplicationDbContext db, ICurrentUser currentUser, CommentReader reader, Notifier notifier)
     : IRequestHandler<CreateCommentCommand, CommentDto>
 {
     public async Task<CommentDto> Handle(CreateCommentCommand request, CancellationToken cancellationToken)
@@ -63,6 +64,7 @@ internal sealed class CreateCommentCommandHandler(IApplicationDbContext db, ICur
         await CommentRules.EnsureCanWriteAsync(db, me, cancellationToken);
 
         Comment comment;
+        Guid? repliedToId = null;
         if (request.ParentId is { } parentId)
         {
             var parent = await CommentTargets.CommentsOf(db, target).FirstOrDefaultAsync(c => c.Id == parentId, cancellationToken)
@@ -71,6 +73,7 @@ internal sealed class CreateCommentCommandHandler(IApplicationDbContext db, ICur
                 ? await db.Comments.FirstAsync(c => c.Id == rootId, cancellationToken)
                 : parent;
             comment = root.Reply(me, request.Text); // на видалений — DomainException
+            repliedToId = parent.UserId; // кому саме відповіли, а не автор кореня гілки
         }
         else
         {
@@ -78,8 +81,8 @@ internal sealed class CreateCommentCommandHandler(IApplicationDbContext db, ICur
         }
 
         db.Comments.Add(comment);
+        await notifier.CommentAddedAsync(comment, target.OwnerId, repliedToId, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
-        // сповіщення «відповідь на коментар» — етап 9
         return await reader.BuildOneAsync(comment.Id, target.OwnerId, cancellationToken);
     }
 }
@@ -120,7 +123,7 @@ internal sealed class UpdateCommentCommandHandler(IApplicationDbContext db, ICur
 /// <summary>DELETE /api/comments/{id} — автор коментаря або модератор; м'яко («Коментар видалено»).</summary>
 public sealed record DeleteCommentCommand(Guid CommentId) : IRequest;
 
-internal sealed class DeleteCommentCommandHandler(IApplicationDbContext db, ICurrentUser currentUser, TimeProvider timeProvider)
+internal sealed class DeleteCommentCommandHandler(IApplicationDbContext db, ICurrentUser currentUser, TimeProvider timeProvider, Notifier notifier)
     : IRequestHandler<DeleteCommentCommand>
 {
     public async Task Handle(DeleteCommentCommand request, CancellationToken cancellationToken)
@@ -134,6 +137,7 @@ internal sealed class DeleteCommentCommandHandler(IApplicationDbContext db, ICur
         }
 
         comment.Delete(timeProvider.GetUtcNow());
+        await notifier.CommentDeletedAsync(comment.Id, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
     }
 }

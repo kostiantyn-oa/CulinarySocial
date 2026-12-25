@@ -3,9 +3,11 @@ using CulinarySocial.Application.Common.Interfaces;
 using CulinarySocial.Application.Common.Security;
 using CulinarySocial.Application.Common.Text;
 using CulinarySocial.Application.Features.Blog.Common;
+using CulinarySocial.Application.Features.Notifications;
 using CulinarySocial.Application.Features.Recipes.Common;
 using CulinarySocial.Application.Features.Recipes.LikeRecipe;
 using CulinarySocial.Domain.Blog;
+using CulinarySocial.Domain.Notifications;
 using FluentValidation;
 using FluentValidation.Results;
 using MediatR;
@@ -149,7 +151,8 @@ internal sealed class UpdatePostCommandHandler(IApplicationDbContext db, ICurren
 /// <summary>POST /api/posts/{id}/publish</summary>
 public sealed record PublishPostCommand(Guid Id) : IRequest<BlogPostEditorDto>;
 
-internal sealed class PublishPostCommandHandler(IApplicationDbContext db, ICurrentUser currentUser, BlogPostReader reader, TimeProvider timeProvider)
+internal sealed class PublishPostCommandHandler(
+    IApplicationDbContext db, ICurrentUser currentUser, BlogPostReader reader, TimeProvider timeProvider, Notifier notifier)
     : IRequestHandler<PublishPostCommand, BlogPostEditorDto>
 {
     public async Task<BlogPostEditorDto> Handle(PublishPostCommand request, CancellationToken cancellationToken)
@@ -157,7 +160,12 @@ internal sealed class PublishPostCommandHandler(IApplicationDbContext db, ICurre
         var me = currentUser.UserId ?? throw new UnauthorizedException();
         var post = await reader.LoadOwnedAsync(request.Id, me, cancellationToken);
         await EmailConfirmationGuard.EnsureConfirmedAsync(db, me, "Підтвердьте email, щоб публікувати пости.", cancellationToken);
+        var isFirstPublication = !post.WasEverPublished;
         post.Publish(timeProvider.GetUtcNow());
+        if (isFirstPublication)
+        {
+            await notifier.PublishedAsync(NotificationType.NewPost, post.Id, me, cancellationToken);
+        }
         await db.SaveChangesAsync(cancellationToken);
         return await reader.ToEditorDtoAsync(post, cancellationToken);
     }

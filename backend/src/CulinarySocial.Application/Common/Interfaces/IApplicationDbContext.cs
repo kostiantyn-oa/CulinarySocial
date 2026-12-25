@@ -7,6 +7,7 @@ using CulinarySocial.Domain.Comments;
 using CulinarySocial.Domain.Dictionaries;
 using CulinarySocial.Domain.Media;
 using CulinarySocial.Domain.Menus;
+using CulinarySocial.Domain.Notifications;
 using CulinarySocial.Domain.Recipes;
 using CulinarySocial.Domain.Reviews;
 using CulinarySocial.Domain.Shopping;
@@ -64,6 +65,8 @@ public interface IApplicationDbContext
     DbSet<MenuSet> MenuSets { get; }
     DbSet<MenuSetLike> MenuSetLikes { get; }
     DbSet<SavedMenuSet> SavedMenuSets { get; }
+
+    DbSet<Notification> Notifications { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

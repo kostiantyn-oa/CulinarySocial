@@ -10,6 +10,7 @@ using CulinarySocial.Domain.Common;
 using CulinarySocial.Domain.Dictionaries;
 using CulinarySocial.Domain.Media;
 using CulinarySocial.Domain.Menus;
+using CulinarySocial.Domain.Notifications;
 using CulinarySocial.Domain.Recipes;
 using CulinarySocial.Domain.Reviews;
 using CulinarySocial.Domain.Shopping;
@@ -68,6 +69,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<MenuSet> MenuSets => Set<MenuSet>();
     public DbSet<MenuSetLike> MenuSetLikes => Set<MenuSetLike>();
     public DbSet<SavedMenuSet> SavedMenuSets => Set<SavedMenuSet>();
+
+    // Сповіщення
+    public DbSet<Notification> Notifications => Set<Notification>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

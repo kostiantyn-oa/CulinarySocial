@@ -11,6 +11,7 @@ using CulinarySocial.Application.Features.Comments;
 using CulinarySocial.Application.Features.Feed;
 using CulinarySocial.Application.Features.Me;
 using CulinarySocial.Application.Features.Menus;
+using CulinarySocial.Application.Features.Notifications;
 using CulinarySocial.Application.Features.Recipes.Common;
 using CulinarySocial.Application.Features.Reviews;
 using CulinarySocial.Application.Features.Verification;
@@ -84,6 +85,9 @@ public static class DependencyInjection
 
         // Стрічка підписок (рецепти, пости, сети)
         services.AddScoped<FollowingFeed>();
+
+        // Сповіщення
+        services.AddScoped<Notifier>();
 
         // Culinary Assistant
         services.AddScoped<AssistantContext>();

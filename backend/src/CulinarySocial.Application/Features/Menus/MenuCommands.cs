@@ -3,9 +3,11 @@ using CulinarySocial.Application.Common.Interfaces;
 using CulinarySocial.Application.Common.Security;
 using CulinarySocial.Application.Common.Text;
 using CulinarySocial.Application.Features.Collections;
+using CulinarySocial.Application.Features.Notifications;
 using CulinarySocial.Application.Features.Recipes.Common;
 using CulinarySocial.Application.Features.Recipes.LikeRecipe;
 using CulinarySocial.Domain.Menus;
+using CulinarySocial.Domain.Notifications;
 using FluentValidation;
 using FluentValidation.Results;
 using MediatR;
@@ -142,7 +144,8 @@ internal sealed class UpdateMenuCommandHandler(IApplicationDbContext db, ICurren
 /// <summary>POST /api/menus/{id}/publish</summary>
 public sealed record PublishMenuCommand(Guid Id) : IRequest<MenuSetEditorDto>;
 
-internal sealed class PublishMenuCommandHandler(IApplicationDbContext db, ICurrentUser currentUser, MenuReader reader, TimeProvider timeProvider)
+internal sealed class PublishMenuCommandHandler(
+    IApplicationDbContext db, ICurrentUser currentUser, MenuReader reader, TimeProvider timeProvider, Notifier notifier)
     : IRequestHandler<PublishMenuCommand, MenuSetEditorDto>
 {
     public async Task<MenuSetEditorDto> Handle(PublishMenuCommand request, CancellationToken cancellationToken)
@@ -150,7 +153,12 @@ internal sealed class PublishMenuCommandHandler(IApplicationDbContext db, ICurre
         var me = currentUser.UserId ?? throw new UnauthorizedException();
         var menu = await reader.LoadOwnedAsync(request.Id, me, cancellationToken);
         await EmailConfirmationGuard.EnsureConfirmedAsync(db, me, "Підтвердьте email, щоб публікувати сети меню.", cancellationToken);
+        var isFirstPublication = !menu.WasEverPublished;
         menu.Publish(timeProvider.GetUtcNow());
+        if (isFirstPublication)
+        {
+            await notifier.PublishedAsync(NotificationType.NewMenuSet, menu.Id, me, cancellationToken);
+        }
         await db.SaveChangesAsync(cancellationToken);
         return await reader.ToEditorDtoAsync(menu, cancellationToken);
     }

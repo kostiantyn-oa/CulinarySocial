@@ -2,6 +2,7 @@ using CulinarySocial.Api.Auth;
 using CulinarySocial.Api.Startup;
 using CulinarySocial.Application.Features.Auth;
 using CulinarySocial.Application.Features.Me;
+using CulinarySocial.Application.Features.Notifications;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -41,6 +42,15 @@ public sealed class MeController(ISender sender) : ControllerBase
     [HttpPut("settings")]
     public async Task<ActionResult<SettingsDto>> UpdateSettings(UpdateSettingsCommand command, CancellationToken cancellationToken)
         => Ok(await sender.Send(command, cancellationToken));
+
+    /// <summary>Які сповіщення отримувати; рішення модераторів приходять завжди.</summary>
+    [HttpGet("settings/notifications")]
+    public async Task<ActionResult<NotificationSettingsDto>> GetNotificationSettings(CancellationToken cancellationToken)
+        => Ok(await sender.Send(new GetNotificationSettingsQuery(), cancellationToken));
+
+    [HttpPut("settings/notifications")]
+    public async Task<ActionResult<NotificationSettingsDto>> UpdateNotificationSettings(NotificationSettingsDto body, CancellationToken cancellationToken)
+        => Ok(await sender.Send(new UpdateNotificationSettingsCommand(body), cancellationToken));
 
     /// <summary>Змінити (або вперше задати для Google-акаунта) пароль. Інші сесії завершуються.</summary>
     [HttpPut("password")]
