@@ -18,7 +18,7 @@ import { CommentThread } from './CommentThread'
 
 const PAGE_SIZE = 20
 
-/** Блок «Коментарі». Не залежить від рецептів: на етапі 8 його ж використають блог і сети меню. */
+/** Блок «Коментарі». Спільний для рецептів, постів і сетів меню. */
 export function CommentsSection({ target }: { target: CommentTarget }) {
   const { user } = useAuth()
   const navigate = useNavigate()

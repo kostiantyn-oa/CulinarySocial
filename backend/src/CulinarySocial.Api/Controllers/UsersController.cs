@@ -10,7 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CulinarySocial.Api.Controllers;
 
-/// <summary>Публічні профілі, підписки, відгуки й колекції. Вкладки блогу й сетів меню — етап 8.</summary>
+/// <summary>Публічні профілі, підписки, відгуки й колекції.</summary>
 [ApiController]
 [Route("api/users")]
 public sealed class UsersController(ISender sender) : ControllerBase

@@ -30,8 +30,8 @@ export function Header() {
 
   return (
     <AppBar position="sticky" sx={{ displayPrint: 'none' }}>
-      <Container maxWidth="xl">
-        <Toolbar disableGutters sx={{ gap: 2 }}>
+      <Container>
+        <Toolbar disableGutters sx={{ gap: { xs: 1, xl: 2 } }}>
           <IconButton
             edge="start"
             aria-label="Відкрити меню"
@@ -74,7 +74,7 @@ export function Header() {
             ))}
           </Box>
 
-          <Box sx={{ flexGrow: 6, minWidth: 180, maxWidth: 560, display: { xs: 'none', md: 'block' } }}>
+          <Box sx={{ flexGrow: 6, minWidth: 160, maxWidth: 560, display: { xs: 'none', md: 'block' } }}>
             <HeaderSearch />
           </Box>
 

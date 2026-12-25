@@ -118,6 +118,9 @@ export function VerificationForm({ onSubmitted }: { onSubmitted: (request: Verif
 
       <Stack spacing={1.5}>
         <Typography variant="subtitle2">Фото дипломів чи сертифікатів (необов'язково, до {MAX_PHOTOS})</Typography>
+        <Typography variant="body2" color="textSecondary">
+          На сайті їх бачать лише модератори. Через 30 днів після рішення фото видаляються.
+        </Typography>
         {photos.length > 0 && (
           <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
             {photos.map((photo, index) => (

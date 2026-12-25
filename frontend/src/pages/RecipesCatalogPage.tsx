@@ -113,7 +113,7 @@ export default function RecipesCatalogPage() {
                   label="Сортування"
                   value={sort}
                   onChange={(e) => update({ sort: e.target.value as RecipeSort })}
-                  sx={{ minWidth: 190, flexGrow: 1 }}
+                  sx={{ minWidth: { xs: 150, sm: 190 }, flexGrow: 1 }}
                 >
                   {SORT_OPTIONS.filter((o) => o.value !== 'Relevance' || filters.q).map((o) => (
                     <MenuItem key={o.value} value={o.value}>

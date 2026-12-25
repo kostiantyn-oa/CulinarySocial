@@ -1,5 +1,6 @@
 using CulinarySocial.Application.Common.Interfaces;
 using CulinarySocial.Application.Features.Blog;
+using CulinarySocial.Application.Features.Media;
 using CulinarySocial.Application.Features.Menus;
 using CulinarySocial.Application.Features.Recipes.Common;
 using CulinarySocial.Domain.Users;
@@ -11,11 +12,12 @@ namespace CulinarySocial.Application.Features.Me;
 /// <summary>
 /// Фонова задача (раз на годину): акаунти, видалені понад 30 днів тому, знеособлюються.
 /// Рецепти, пости й сети меню видаляються (м'яко); підписки, лайки, колекції, збережені сети, список покупок,
-/// сповіщення, «Мої версії», профіль кухаря й заявки, сесії — повністю; відгуки й коментарі лишаються з підписом «Видалений користувач». Обробляє порціями, щоб не тримати довгу транзакцію.
+/// сповіщення, «Мої версії», профіль кухаря й заявки, аватар і фото дипломів, сесії — повністю; відгуки й коментарі лишаються з підписом «Видалений користувач». Обробляє порціями, щоб не тримати довгу транзакцію.
 /// </summary>
 public sealed record AnonymizeExpiredAccountsCommand(int BatchSize = 50) : IRequest<int>;
 
-internal sealed class AnonymizeExpiredAccountsCommandHandler(IApplicationDbContext db, RecipeCounters counters, TimeProvider timeProvider)
+internal sealed class AnonymizeExpiredAccountsCommandHandler(
+    IApplicationDbContext db, RecipeCounters counters, MediaCleaner mediaCleaner, TimeProvider timeProvider)
     : IRequestHandler<AnonymizeExpiredAccountsCommand, int>
 {
     public async Task<int> Handle(AnonymizeExpiredAccountsCommand request, CancellationToken cancellationToken)
@@ -37,10 +39,17 @@ internal sealed class AnonymizeExpiredAccountsCommandHandler(IApplicationDbConte
         var savedRecipeIds = new List<Guid>();
         var likedPostIds = new List<Guid>();
         var menuIds = new List<Guid>(); // сети, чиї лічильники зміняться
+        var files = new List<string>();
         foreach (var user in users)
         {
             var id = user.Id;
+            var personalPhotos = await db.VerificationRequests.Where(r => r.UserId == id).SelectMany(r => r.Photos).Select(p => p.MediaId).ToListAsync(cancellationToken);
+            if (user.AvatarId is { } avatarId)
+            {
+                personalPhotos.Add(avatarId);
+            }
             user.Anonymize(now);
+            files.AddRange(await mediaCleaner.RemoveAsync(personalPhotos, cancellationToken));
 
             db.Recipes.RemoveRange(await db.Recipes.Where(r => r.AuthorId == id).ToListAsync(cancellationToken)); // м'яко
             var likes = await db.RecipeLikes.Where(l => l.UserId == id).ToListAsync(cancellationToken);
@@ -75,6 +84,7 @@ internal sealed class AnonymizeExpiredAccountsCommandHandler(IApplicationDbConte
         }
 
         await db.SaveChangesAsync(cancellationToken);
+        await mediaCleaner.DeleteFilesAsync(files, cancellationToken);
         await counters.RefreshLikesAsync(likedRecipeIds, cancellationToken);
         await counters.RefreshSavesAsync(savedRecipeIds, cancellationToken);
         await PostCounters.RefreshLikesAsync(db, likedPostIds, cancellationToken);

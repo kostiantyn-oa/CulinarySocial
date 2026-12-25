@@ -16,7 +16,7 @@ export function AppLayout() {
       <Box sx={{ displayPrint: 'none' }}>
         <EmailConfirmationBanner />
       </Box>
-      <Container component="main" maxWidth="xl" sx={{ flexGrow: 1, py: { xs: 2, md: 4 } }}>
+      <Container component="main" sx={{ flexGrow: 1, py: { xs: 2, md: 4 } }}>
         <Suspense
           fallback={
             <Box sx={{ display: 'grid', placeItems: 'center', py: 8 }}>

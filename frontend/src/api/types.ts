@@ -514,7 +514,7 @@ export type CommentTarget = { recipeId: string } | { postId: string } | { menuSe
 
 // ---------- Головна і стрічка ----------
 
-/** Запис стрічки підписок; 'Post' і 'MenuSet' додадуться на етапі 8 */
+/** Запис стрічки підписок: рецепт, пост або сет меню */
 export interface FeedItemDto {
   type: 'Recipe' | 'Post' | 'MenuSet'
   publishedAt: string

@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace CulinarySocial.Api.Controllers;
 
-/// <summary>Об'єкт обговорення — рівно одне з: recipeId, postId і menuSetId (етап 8). parentId — відповідь.</summary>
+/// <summary>Об'єкт обговорення — рівно одне з: recipeId, postId і menuSetId. parentId — відповідь.</summary>
 public sealed record CreateCommentRequest(Guid? RecipeId, Guid? PostId, Guid? MenuSetId, Guid? ParentId, string? Text);
 
 public sealed record UpdateCommentRequest(string? Text);

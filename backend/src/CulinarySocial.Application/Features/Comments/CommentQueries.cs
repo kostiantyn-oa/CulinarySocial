@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace CulinarySocial.Application.Features.Comments;
 
 /// <summary>
-/// GET /api/comments?recipeId= (пізніше postId / menuSetId) — кореневі коментарі, новіші першими,
+/// GET /api/comments?recipeId= (або postId, menuSetId) — кореневі коментарі, новіші першими,
 /// з усіма відповідями. Видалений корінь показується («Коментар видалено»), лише якщо в нього
 /// лишилися відповіді; видалені відповіді не показуються. Прихований модерацією — так само.
 /// </summary>

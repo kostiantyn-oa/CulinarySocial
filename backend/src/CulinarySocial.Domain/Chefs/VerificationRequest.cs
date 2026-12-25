@@ -15,6 +15,8 @@ public static class VerificationConstraints
     public const int RequiredRecipes = 3;
     /// <summary>Повторна заявка після відмови — через стільки днів</summary>
     public const int RetryDays = 30;
+    /// <summary>Фото дипломів — особисті документи: видаляються через стільки днів після рішення</summary>
+    public const int PhotosRetentionDays = 30;
 
     public const int TextMinLength = 50;
     public const int TextMaxLength = 2000;

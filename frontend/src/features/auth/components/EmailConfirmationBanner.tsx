@@ -29,7 +29,7 @@ export function EmailConfirmationBanner() {
   }
 
   return (
-    <Container maxWidth="xl" sx={{ pt: 2 }}>
+    <Container sx={{ pt: 2 }}>
       <Alert
         severity="warning"
         variant="outlined"

@@ -42,6 +42,9 @@ export function getAccentSwatch(accent: AccentColor, mode: ThemeMode) {
 
 const RADIUS = 4
 
+/** Найбільша ширина вмісту: на великих екранах обабіч лишається повітря, а рядки не розтягуються */
+const PAGE_WIDTH = 1392
+
 export function createAppTheme(mode: ThemeMode, accent: AccentColor): Theme {
   const n = NEUTRALS[mode]
   const primary = getAccent(accent, mode)
@@ -49,6 +52,8 @@ export function createAppTheme(mode: ThemeMode, accent: AccentColor): Theme {
   // текстові елементи з жовтим акцентом (посилання, текстові кнопки, активні вкладки) — чорні.
   const accentOnSurface = accent === 'yellow' && mode === 'light' ? n.textPrimary : primary.main
   const border = `1px solid ${n.divider}`
+
+  const { breakpoints } = createTheme()
 
   return createTheme({
     palette: {
@@ -73,6 +78,19 @@ export function createAppTheme(mode: ThemeMode, accent: AccentColor): Theme {
     components: {
       MuiCssBaseline: {
         styleOverrides: { body: { backgroundColor: n.background } },
+      },
+      // Поля сторінки: ростуть разом з екраном; спільні для шапки, вмісту й футера, тож вони на одній лінії
+      MuiContainer: {
+        defaultProps: { maxWidth: false },
+        styleOverrides: {
+          root: {
+            maxWidth: PAGE_WIDTH,
+            paddingInline: 16,
+            [breakpoints.up('sm')]: { paddingInline: 24 },
+            [breakpoints.up('md')]: { paddingInline: 32 },
+            [breakpoints.up('lg')]: { maxWidth: PAGE_WIDTH + 2 * 48, paddingInline: 48 },
+          },
+        },
       },
       // Пласка форма: без тіней, межі рамкою 1px
       MuiPaper: {

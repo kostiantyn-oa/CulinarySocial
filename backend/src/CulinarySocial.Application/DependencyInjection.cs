@@ -11,6 +11,7 @@ using CulinarySocial.Application.Features.Collections;
 using CulinarySocial.Application.Features.Comments;
 using CulinarySocial.Application.Features.Feed;
 using CulinarySocial.Application.Features.Me;
+using CulinarySocial.Application.Features.Media;
 using CulinarySocial.Application.Features.Menus;
 using CulinarySocial.Application.Features.Moderation;
 using CulinarySocial.Application.Features.Notifications;
@@ -58,6 +59,9 @@ public static class DependencyInjection
         // Мій акаунт
         services.AddScoped<MyProfileReader>();
         services.AddScoped<DietProfileReader>();
+
+        // Зображення
+        services.AddScoped<MediaCleaner>();
 
         // Рецепти
         services.AddScoped<RecipeSlugGenerator>();

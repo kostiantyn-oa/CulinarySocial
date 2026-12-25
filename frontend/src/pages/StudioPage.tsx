@@ -49,6 +49,7 @@ export default function StudioPage() {
           size="small"
           value={section.value}
           aria-label="Розділ студії"
+          sx={{ maxWidth: '100%', overflowX: 'auto' }} // на вузькому телефоні чотири розділи гортаються
           onChange={(_, value: string | null) => {
             if (value) setParams(value === 'recipes' ? {} : { section: value })
           }}

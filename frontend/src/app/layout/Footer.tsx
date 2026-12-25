@@ -16,7 +16,7 @@ export function Footer() {
 
   return (
     <Box component="footer" sx={{ borderTop: 1, borderColor: 'divider', mt: 'auto', py: 3 }}>
-      <Container maxWidth="xl">
+      <Container>
         <Stack
           direction={{ xs: 'column', md: 'row' }}
           spacing={2}
