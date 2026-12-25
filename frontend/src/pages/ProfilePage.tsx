@@ -20,6 +20,7 @@ import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom
 import { getErrorMessage, getProblem } from '../api/problem'
 import { usersApi } from '../api/users'
 import type { PublicProfileDto } from '../api/types'
+import { LoadError } from '../components/LoadError'
 import { useDocumentTitle } from '../app/useDocumentTitle'
 import { UserPosts } from '../features/blog/UserPosts'
 import { UserCollections } from '../features/collections/UserCollections'
@@ -54,7 +55,7 @@ export default function ProfilePage() {
   const { username = '' } = useParams()
   const [params, setParams] = useSearchParams()
 
-  const { data: profile, isPending, isError, error } = useQuery({
+  const { data: profile, isPending, isError, error, refetch } = useQuery({
     queryKey: ['users', username, 'profile'],
     queryFn: () => usersApi.profile(username),
     retry: (count, e) => getProblem(e)?.status !== 404 && count < 1,
@@ -70,7 +71,15 @@ export default function ProfilePage() {
     )
   }
   if (isError) {
-    return <Alert severity={getProblem(error)?.status === 404 ? 'info' : 'error'}>{getProblem(error)?.status === 404 ? 'Користувача не знайдено.' : getErrorMessage(error)}</Alert>
+    return (
+      <LoadError
+        error={error}
+        notFoundTitle="Користувача не знайдено"
+        notFoundText="Можливо, він змінив @username або видалив акаунт."
+        back={{ to: '/chefs', label: 'До кухарів' }}
+        onRetry={() => void refetch()}
+      />
+    )
   }
 
   const visibleTabs = TABS.filter((t) => (t.value !== 'blog' && t.value !== 'menus') || profile.isVerified)

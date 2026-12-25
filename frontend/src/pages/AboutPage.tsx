@@ -1,15 +1,51 @@
-import { PagePlaceholder } from '../components/PagePlaceholder'
+import Link from '@mui/material/Link'
+import { Link as RouterLink } from 'react-router-dom'
+import { APP_NAME } from '../app/config'
+import { useDocumentTitle } from '../app/useDocumentTitle'
+import { TextPage, TextSection } from '../components/TextPage'
 
+/** /about — що це за сайт і як працює помічник. */
 export default function AboutPage() {
+  useDocumentTitle('Про проєкт')
   return (
-    <PagePlaceholder
-      title="Про проєкт"
-      route="/about"
-      access="public"
-      stage={11}
-      items={[
-        "Опис соцмережі та Culinary Assistant",
-      ]}
-    />
+    <TextPage title="Про проєкт" lead={`${APP_NAME} — кулінарна соцмережа, де рецепти пишуть люди, а помічник допомагає підлаштувати їх під себе.`}>
+      <TextSection
+        title="Що тут можна робити"
+        items={[
+          <>
+            Шукати <Link component={RouterLink} to="/recipes">рецепти</Link> за інгредієнтами, часом, дієтою та алергенами або{' '}
+            <Link component={RouterLink} to="/assistant?tab=leftovers">за тим, що є в холодильнику</Link>.
+          </>,
+          'Публікувати власні рецепти з фото кроків, таймерами й порадами.',
+          'Підписуватися на авторів, залишати відгуки з фото, збирати рецепти в колекції.',
+          'Перераховувати порції та складати список покупок: однакові продукти сумуються самі.',
+          <>
+            Читати блоги й сети меню <Link component={RouterLink} to="/chefs">верифікованих кухарів</Link>. Кухарем може стати кожен: потрібні три опубліковані рецепти й{' '}
+            <Link component={RouterLink} to="/verification">заявка</Link>.
+          </>,
+        ]}
+      />
+      <TextSection
+        title="Culinary Assistant"
+        items={[
+          'Не вигадує рецептів. Він працює лише з рецептом автора або шукає серед рецептів сайту.',
+          'Нічого не публікує. Ваша версія рецепта приватна й завжди посилається на оригінал.',
+          'Його відповіді позначено, щоб їх не сплутати зі словами автора.',
+          'Алергени, порції та дієти рахує програма, а не штучний інтелект. Заміну з вашим алергеном сайт відкине, навіть якщо її запропонував помічник.',
+          'Коли помічник недоступний, пошук за залишками, порції та список покупок працюють далі.',
+        ]}
+      />
+      <TextSection title="Що отримує штучний інтелект">
+        Помічник працює через зовнішній сервіс OpenRouter. Йому передаються рецепт, ваше запитання або фото продуктів, а також алергени й дієта з харчового профілю. Ім'я та email не
+        передаються. Сервіс може зберігати запити, тому не пишіть у них особистого й не надсилайте фото з людьми.
+      </TextSection>
+      <TextSection title="Про роботу">
+        Сайт створено як кваліфікаційну роботу на тему «Розробка соціальної мережі з модулем інтелектуальної адаптації рецептів». Перед публікацією перегляньте{' '}
+        <Link component={RouterLink} to="/rules">
+          правила спільноти
+        </Link>
+        .
+      </TextSection>
+    </TextPage>
   )
 }

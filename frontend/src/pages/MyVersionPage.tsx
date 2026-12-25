@@ -16,6 +16,7 @@ import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
 import { adaptationsApi } from '../api/adaptations'
 import { getErrorMessage, getProblem } from '../api/problem'
 import type { AdaptationDetailDto } from '../api/types'
+import { LoadError } from '../components/LoadError'
 import { useDocumentTitle } from '../app/useDocumentTitle'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { useNotify } from '../components/notify/useNotify'
@@ -42,7 +43,7 @@ function VersionView({ id }: { id: string }) {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [busy, setBusy] = useState(false)
 
-  const { data: version, isPending, isError, error } = useQuery({
+  const { data: version, isPending, isError, error, refetch } = useQuery({
     queryKey: adaptationKeys.detail(id),
     queryFn: () => adaptationsApi.get(id),
     retry: (count, e) => getProblem(e)?.status !== 404 && count < 1,
@@ -57,18 +58,14 @@ function VersionView({ id }: { id: string }) {
     )
   }
   if (isError) {
-    const notFound = getProblem(error)?.status === 404
     return (
-      <Alert
-        severity={notFound ? 'info' : 'error'}
-        action={
-          <Button component={RouterLink} to="/my-versions">
-            Мої версії
-          </Button>
-        }
-      >
-        {notFound ? 'Версію не знайдено. Можливо, ви її видалили.' : getErrorMessage(error)}
-      </Alert>
+      <LoadError
+        error={error}
+        notFoundTitle="Версію не знайдено"
+        notFoundText="Можливо, ви її видалили."
+        back={{ to: '/my-versions', label: 'Мої версії' }}
+        onRetry={() => void refetch()}
+      />
     )
   }
 
@@ -196,7 +193,7 @@ function VersionView({ id }: { id: string }) {
             <VersionIngredients version={version} />
           </Grid>
           <Grid size={{ xs: 12, md: 7 }}>
-            <StepsList steps={version.steps} />
+            <StepsList title={recipe.title} steps={version.steps} ingredients={{ servings: version.servings, groups: version.groups }} />
           </Grid>
         </Grid>
       ) : (

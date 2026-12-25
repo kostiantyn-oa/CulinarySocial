@@ -1,28 +1,34 @@
-import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import Typography from '@mui/material/Typography'
-import { isRouteErrorResponse, useRouteError } from 'react-router-dom'
+import { useRouteError } from 'react-router-dom'
+import { StatusPage } from '../components/StatusPage'
+import { useDocumentTitle } from './useDocumentTitle'
 
-/** Аварійна сторінка, якщо під час рендеру маршруту сталася помилка. */
+/** Файл сторінки не завантажився: сайт оновили, поки вкладка була відкрита, або зник інтернет */
+const isChunkError = (error: unknown) => error instanceof Error && /dynamically imported module|module script|preload/i.test(error.message)
+
+/** Аварійна сторінка, якщо під час показу сталася помилка. Подробиці бачить лише розробник. */
 export function RouteErrorPage() {
   const error = useRouteError()
-  const message = isRouteErrorResponse(error)
-    ? `${error.status} ${error.statusText}`
-    : error instanceof Error
-      ? error.message
-      : 'Невідома помилка'
+  useDocumentTitle('Щось пішло не так')
+  const details = import.meta.env.DEV && error instanceof Error ? error.message : null
 
   return (
-    <Box sx={{ p: 4, textAlign: 'center' }}>
-      <Typography variant="h4" gutterBottom>
-        Щось пішло не так
-      </Typography>
-      <Typography color="textSecondary" sx={{ mb: 3 }}>
-        {message}
-      </Typography>
-      <Button variant="contained" href="/">
+    <StatusPage
+      title={isChunkError(error) ? 'Сторінка не завантажилася' : 'Щось пішло не так'}
+      text={
+        <>
+          {isChunkError(error) ? "Можливо, сайт щойно оновився або зник зв'язок. Оновіть сторінку." : 'Сталася помилка на сторінці. Оновіть її або поверніться на головну.'}
+          {details && <pre style={{ whiteSpace: 'pre-wrap', fontSize: '0.8rem' }}>{details}</pre>}
+        </>
+      }
+    >
+      <Button variant="contained" onClick={() => window.location.reload()}>
+        Оновити сторінку
+      </Button>
+      {/* звичайне посилання, а не перехід у застосунку: він може бути в зламаному стані */}
+      <Button variant="outlined" href="/">
         На головну
       </Button>
-    </Box>
+    </StatusPage>
   )
 }

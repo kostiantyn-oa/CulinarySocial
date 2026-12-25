@@ -9,8 +9,9 @@ import Typography from '@mui/material/Typography'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link as RouterLink, useParams } from 'react-router-dom'
 import { postsApi } from '../api/posts'
-import { getErrorMessage, getProblem } from '../api/problem'
+import { getProblem } from '../api/problem'
 import type { BlogPostDto } from '../api/types'
+import { LoadError } from '../components/LoadError'
 import { useDocumentTitle } from '../app/useDocumentTitle'
 import { ShareButton } from '../components/ShareButton'
 import { ArticleContent } from '../features/blog/ArticleContent'
@@ -26,7 +27,7 @@ import { formatDate } from '../lib/date'
 export default function BlogPostPage() {
   const { slug = '' } = useParams()
   const queryClient = useQueryClient()
-  const { data: post, isPending, isError, error } = useQuery({
+  const { data: post, isPending, isError, error, refetch } = useQuery({
     queryKey: ['posts', 'detail', slug],
     queryFn: () => postsApi.getBySlug(slug),
     retry: (count, e) => getProblem(e)?.status !== 404 && count < 1,
@@ -41,11 +42,14 @@ export default function BlogPostPage() {
     )
   }
   if (isError) {
-    const notFound = getProblem(error)?.status === 404
     return (
-      <Alert severity={notFound ? 'info' : 'error'} action={<Button component={RouterLink} to="/blog">До блогу</Button>}>
-        {notFound ? 'Пост не знайдено. Можливо, його видалили або ще не опублікували.' : getErrorMessage(error)}
-      </Alert>
+      <LoadError
+        error={error}
+        notFoundTitle="Пост не знайдено"
+        notFoundText="Можливо, його видалили або ще не опублікували."
+        back={{ to: '/blog', label: 'До блогу' }}
+        onRetry={() => void refetch()}
+      />
     )
   }
 

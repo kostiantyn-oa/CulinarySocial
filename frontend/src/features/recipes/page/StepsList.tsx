@@ -1,15 +1,40 @@
+import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined'
 import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import type { RecipeDetailDto } from '../../../api/types'
+import { useNotify } from '../../../components/notify/useNotify'
+import { CookingMode } from '../cooking/CookingMode'
+import type { CookingIngredients, RecipeStep } from '../cooking/cookingTypes'
+import { useCookingStep } from '../cooking/useCookingStep'
+import { useStepTimers } from '../cooking/useStepTimers'
 import { StepTimer } from './StepTimer'
 
-export function StepsList({ steps }: { steps: RecipeDetailDto['steps'] }) {
+interface StepsListProps {
+  /** Назва страви — заголовок режиму готування */
+  title: string
+  steps: RecipeStep[]
+  ingredients: CookingIngredients
+}
+
+/** Кроки з фото й таймерами та вхід у режим готування. Таймери спільні: запущений тут іде далі й там. */
+export function StepsList({ title, steps, ingredients }: StepsListProps) {
+  const notify = useNotify()
+  const cooking = useCookingStep(steps.length)
+  const timers = useStepTimers(steps, cooking.step !== null)
+
   return (
     <Box component="section">
-      <Typography variant="h5" component="h2" gutterBottom>
-        Приготування
-      </Typography>
+      <Stack direction="row" useFlexGap sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1, mb: 2 }}>
+        <Typography variant="h5" component="h2">
+          Приготування
+        </Typography>
+        {steps.length > 0 && (
+          <Button variant="contained" startIcon={<MenuBookOutlined />} onClick={cooking.open} sx={{ displayPrint: 'none' }}>
+            Режим готування
+          </Button>
+        )}
+      </Stack>
       <Stack component="ol" spacing={3} sx={{ listStyle: 'none', p: 0, m: 0 }}>
         {steps.map((step) => (
           <Box component="li" key={step.id} sx={{ display: 'flex', gap: 2, breakInside: 'avoid' }}>
@@ -26,7 +51,7 @@ export function StepsList({ steps }: { steps: RecipeDetailDto['steps'] }) {
                 </Box>
                 {step.text}
               </Typography>
-              {step.timerSeconds !== null && <StepTimer seconds={step.timerSeconds} stepNumber={step.number} />}
+              <StepTimer step={step} timers={timers} />
               {step.image && (
                 <Box
                   component="img"
@@ -42,6 +67,21 @@ export function StepsList({ steps }: { steps: RecipeDetailDto['steps'] }) {
           </Box>
         ))}
       </Stack>
+      {cooking.step !== null && (
+        <CookingMode
+          title={title}
+          steps={steps}
+          current={cooking.step}
+          timers={timers}
+          ingredients={ingredients}
+          onStep={cooking.goTo}
+          onClose={cooking.close}
+          onFinish={() => {
+            cooking.close()
+            notify('Смачного!', { severity: 'success' })
+          }}
+        />
+      )}
     </Box>
   )
 }

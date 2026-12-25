@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import Grid from '@mui/material/Grid'
 import Stack from '@mui/material/Stack'
@@ -11,10 +10,11 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Controller, useForm, useWatch } from 'react-hook-form'
-import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { menusApi } from '../api/menus'
-import { getErrorMessage, getProblem } from '../api/problem'
+import { getErrorMessage } from '../api/problem'
 import type { MenuLayout, MenuSetEditorDto } from '../api/types'
+import { LoadError } from '../components/LoadError'
 import { useDocumentTitle } from '../app/useDocumentTitle'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { muiField } from '../components/form/muiField'
@@ -58,11 +58,15 @@ export default function MenuSetEditorPage() {
     )
   }
   if (id && query.isError) {
-    const status = getProblem(query.error)?.status
     return (
-      <Alert severity="error" action={<Button component={RouterLink} to="/studio?section=menus">До студії</Button>}>
-        {status === 404 ? 'Сет меню не знайдено.' : status === 403 ? 'Редагувати сет може лише його автор.' : getErrorMessage(query.error)}
-      </Alert>
+      <LoadError
+        error={query.error}
+        notFoundTitle="Сет меню не знайдено"
+        notFoundText="Можливо, ви його видалили."
+        forbiddenText="Редагувати сет може лише його автор."
+        back={{ to: '/studio?section=menus', label: 'До Студії' }}
+        onRetry={() => void query.refetch()}
+      />
     )
   }
   return <MenuEditor key={sessionKey} initial={query.data ?? null} sessionKey={sessionKey} />

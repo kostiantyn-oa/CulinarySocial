@@ -13,6 +13,7 @@ import { Link as RouterLink, useParams } from 'react-router-dom'
 import { menusApi } from '../api/menus'
 import { getErrorMessage, getProblem } from '../api/problem'
 import type { MenuSetDto } from '../api/types'
+import { LoadError } from '../components/LoadError'
 import { useDocumentTitle } from '../app/useDocumentTitle'
 import { ShareButton } from '../components/ShareButton'
 import { CommentsSection } from '../features/comments/CommentsSection'
@@ -31,7 +32,7 @@ import { plural } from '../lib/plural'
 /** /menus/:slug — секції або дні з рецептами, загальний час, масштабування на N гостей, список покупок. */
 export default function MenuSetPage() {
   const { slug = '' } = useParams()
-  const { data: menu, isPending, isError, error } = useQuery({
+  const { data: menu, isPending, isError, error, refetch } = useQuery({
     queryKey: ['menus', 'detail', slug],
     queryFn: () => menusApi.getBySlug(slug),
     retry: (count, e) => getProblem(e)?.status !== 404 && count < 1,
@@ -46,11 +47,14 @@ export default function MenuSetPage() {
     )
   }
   if (isError) {
-    const notFound = getProblem(error)?.status === 404
     return (
-      <Alert severity={notFound ? 'info' : 'error'} action={<Button component={RouterLink} to="/menus">До сетів</Button>}>
-        {notFound ? 'Сет меню не знайдено. Можливо, його видалили або ще не опублікували.' : getErrorMessage(error)}
-      </Alert>
+      <LoadError
+        error={error}
+        notFoundTitle="Сет меню не знайдено"
+        notFoundText="Можливо, його видалили або ще не опублікували."
+        back={{ to: '/menus', label: 'До сетів меню' }}
+        onRetry={() => void refetch()}
+      />
     )
   }
   return <MenuContent key={menu.id} menu={menu} />

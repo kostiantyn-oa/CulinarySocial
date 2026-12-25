@@ -10,14 +10,12 @@ import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { recipesApi } from '../../../api/recipes'
-import type { RecipeDetailDto, ScaledIngredientDto } from '../../../api/types'
-import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
+import type { RecipeDetailDto } from '../../../api/types'
 import { plural } from '../../../lib/plural'
 import type { OpenAssistant } from '../../assistant/assistantState'
 import { AddToShoppingListButton } from '../../shopping/AddToShoppingListButton'
 import { formatAmount, formatNumber } from './format'
+import type { useScaledIngredients } from './useScaledIngredients'
 
 const MIN_SERVINGS = 1
 const MAX_SERVINGS = 100
@@ -51,34 +49,21 @@ function useHaveList(recipeId: string) {
 
 interface IngredientsPanelProps {
   recipe: RecipeDetailDto
+  /** Уже на вибрані порції */
+  groups: ReturnType<typeof useScaledIngredients>['groups']
+  waiting: boolean
+  servings: number
+  onServingsChange: (servings: number) => void
   /** Немає — рецепт не опубліковано, помічник недоступний */
   onOpenAssistant?: OpenAssistant
 }
 
-/**
- * Інгредієнти з перемикачем порцій. Перерахунок робить бекенд (Domain: QuantityScaler) —
- * одне джерело правди для сторінки, сетів меню й списку покупок.
- */
-export function IngredientsPanel({ recipe, onOpenAssistant }: IngredientsPanelProps) {
-  const [servings, setServings] = useState(recipe.servings)
-  const debouncedServings = useDebouncedValue(servings, 300)
+/** Інгредієнти з перемикачем порцій і галочками «вже є». */
+export function IngredientsPanel({ recipe, groups, waiting, servings, onServingsChange, onOpenAssistant }: IngredientsPanelProps) {
   const { checked, toggle } = useHaveList(recipe.id)
 
-  const scaled = useQuery({
-    queryKey: ['recipes', recipe.id, 'scale', debouncedServings],
-    queryFn: ({ signal }) => recipesApi.scale(recipe.id, debouncedServings, signal),
-    enabled: debouncedServings !== recipe.servings,
-    placeholderData: keepPreviousData,
-    staleTime: Infinity,
-  })
-
   const isBase = servings === recipe.servings
-  const byId = new Map<string, ScaledIngredientDto>(
-    !isBase && scaled.data ? scaled.data.ingredients.map((i) => [i.id, i]) : [],
-  )
-  const waiting = !isBase && (scaled.isFetching || debouncedServings !== servings)
-
-  const change = (delta: number) => setServings((s) => Math.min(MAX_SERVINGS, Math.max(MIN_SERVINGS, s + delta)))
+  const change = (delta: number) => onServingsChange(Math.min(MAX_SERVINGS, Math.max(MIN_SERVINGS, servings + delta)))
 
   return (
     <Card sx={{ position: { md: 'sticky' }, top: { md: 88 } }}>
@@ -103,7 +88,7 @@ export function IngredientsPanel({ recipe, onOpenAssistant }: IngredientsPanelPr
           {!isBase && (
             <Typography variant="caption" color="textSecondary" sx={{ mt: -1 }}>
               Перераховано з {recipe.servings} {servingsWord(recipe.servings)}.{' '}
-              <Box component="button" type="button" onClick={() => setServings(recipe.servings)} sx={{ all: 'unset', cursor: 'pointer', textDecoration: 'underline', displayPrint: 'none' }}>
+              <Box component="button" type="button" onClick={() => onServingsChange(recipe.servings)} sx={{ all: 'unset', cursor: 'pointer', textDecoration: 'underline', displayPrint: 'none' }}>
                 Повернути
               </Box>
               {onOpenAssistant && (
@@ -118,7 +103,7 @@ export function IngredientsPanel({ recipe, onOpenAssistant }: IngredientsPanelPr
           )}
 
           <Box sx={{ opacity: waiting ? 0.55 : 1, transition: 'opacity 150ms' }}>
-            {recipe.ingredientGroups.map((group) => (
+            {groups.map((group) => (
               <Box key={group.id} component="section" sx={{ '& + &': { mt: 2 } }}>
                 {group.title && (
                   <Typography variant="subtitle1" component="h3" sx={{ fontWeight: 600, mb: 0.5 }}>
@@ -127,10 +112,7 @@ export function IngredientsPanel({ recipe, onOpenAssistant }: IngredientsPanelPr
                 )}
                 <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0 }}>
                   {group.ingredients.map((item) => {
-                    const scaledItem = byId.get(item.id)
-                    const amount = isBase ? item.amount : (scaledItem?.amount ?? item.amount)
-                    const unit = isBase ? item.unit : (scaledItem?.unit ?? item.unit)
-                    const exact = isBase ? null : (scaledItem?.exactAmount ?? null)
+                    const { amount, unit, exactAmount: exact } = item
                     const have = checked.has(item.id)
                     return (
                       <Box

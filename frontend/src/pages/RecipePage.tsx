@@ -1,36 +1,30 @@
 import { useState } from 'react'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
-import Chip from '@mui/material/Chip'
 import CircularProgress from '@mui/material/CircularProgress'
 import Grid from '@mui/material/Grid'
 import Stack from '@mui/material/Stack'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { getErrorMessage, getProblem } from '../api/problem'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { getProblem } from '../api/problem'
 import { recipesApi } from '../api/recipes'
+import { LoadError } from '../components/LoadError'
 import { useDocumentTitle } from '../app/useDocumentTitle'
 import { AssistantPanel } from '../features/assistant/AssistantPanel'
 import type { AssistantTarget, OpenAssistant } from '../features/assistant/assistantState'
 import { useAuth } from '../features/auth/useAuth'
 import { CommentsSection } from '../features/comments/CommentsSection'
 import { DietProfileBanner } from '../features/recipes/page/DietProfileBanner'
-import { IngredientsPanel } from '../features/recipes/page/IngredientsPanel'
+import { RecipeBody } from '../features/recipes/page/RecipeBody'
 import { RecipeGallery } from '../features/recipes/page/RecipeGallery'
 import { RecipeHeader } from '../features/recipes/page/RecipeHeader'
 import { MenusWithRecipe } from '../features/menus/MenuLists'
 import { HiddenNotice } from '../features/moderation/HiddenNotice'
 import { useRegisterView } from '../features/recipes/page/useRegisterView'
 import { RelatedRecipes } from '../features/recipes/page/RelatedRecipes'
-import { RichTextBlock } from '../features/recipes/page/RichTextBlock'
-import { StepsList } from '../features/recipes/page/StepsList'
-import { VideoEmbed } from '../features/recipes/page/VideoEmbed'
 import { ReviewsSection } from '../features/reviews/ReviewsSection'
 
-/**
- * Сторінка рецепта з панеллю Culinary Assistant. «Входить у сети меню» — етап 8, режим готування — етап 11.
- */
+/** /recipes/:slug — рецепт цілком: інгредієнти, кроки, режим готування, помічник, відгуки, коментарі, схожі рецепти. */
 export default function RecipePage() {
   const { slug = '' } = useParams()
   const queryClient = useQueryClient()
@@ -40,7 +34,7 @@ export default function RecipePage() {
   // key: кожне відкриття з іншим вибором (наприклад, іконка біля інгредієнта) починає панель заново
   const [assistant, setAssistant] = useState<{ recipeSlug: string; target: AssistantTarget; key: number; open: boolean } | null>(null)
 
-  const { data: recipe, isPending, isError, error } = useQuery({
+  const { data: recipe, isPending, isError, error, refetch } = useQuery({
     queryKey: ['recipes', 'detail', slug],
     queryFn: () => recipesApi.getBySlug(slug),
     retry: (count, e) => getProblem(e)?.status !== 404 && count < 1,
@@ -72,18 +66,14 @@ export default function RecipePage() {
   }
 
   if (isError) {
-    const notFound = getProblem(error)?.status === 404
     return (
-      <Alert
-        severity={notFound ? 'info' : 'error'}
-        action={
-          <Button component={RouterLink} to="/recipes">
-            До каталогу
-          </Button>
-        }
-      >
-        {notFound ? 'Рецепт не знайдено. Можливо, його видалили або ще не опублікували.' : getErrorMessage(error)}
-      </Alert>
+      <LoadError
+        error={error}
+        notFoundTitle="Рецепт не знайдено"
+        notFoundText="Можливо, його видалили або ще не опублікували."
+        back={{ to: '/recipes', label: 'До рецептів' }}
+        onRetry={() => void refetch()}
+      />
     )
   }
 
@@ -122,28 +112,9 @@ export default function RecipePage() {
         </Grid>
       </Grid>
 
-      <Grid container spacing={4}>
-        <Grid size={{ xs: 12, md: 5, lg: 4 }}>
-          <IngredientsPanel key={recipe.id} recipe={recipe} onOpenAssistant={isPublished ? openAssistant : undefined} />
-        </Grid>
-        <Grid size={{ xs: 12, md: 7, lg: 8 }}>
-          <Stack spacing={5}>
-            <StepsList steps={recipe.steps} />
-            {recipe.youTubeVideoId && <VideoEmbed videoId={recipe.youTubeVideoId} title={recipe.title} />}
-            {recipe.tipsHtml && <RichTextBlock title="Авторські фішки та поради" html={recipe.tipsHtml} />}
-            {recipe.storyHtml && <RichTextBlock title="Історія рецепта" html={recipe.storyHtml} />}
-            {recipe.tags.length > 0 && (
-              <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
-                {recipe.tags.map((tag) => (
-                  <Chip key={tag.id} label={`#${tag.name}`} clickable component={RouterLink} to={`/recipes?tag=${tag.slug}`} variant="outlined" />
-                ))}
-              </Stack>
-            )}
-          </Stack>
-        </Grid>
-      </Grid>
+      <RecipeBody key={`b-${recipe.id}`} recipe={recipe} onOpenAssistant={isPublished ? openAssistant : undefined} />
 
-      {recipe.status === 'Published' && <ReviewsSection key={recipe.id} recipe={recipe} />}
+      {recipe.status === 'Published' && <ReviewsSection key={`r-${recipe.id}`} recipe={recipe} />}
       {recipe.status === 'Published' && <CommentsSection key={`c-${recipe.id}`} target={{ recipeId: recipe.id }} />}
 
       <RelatedRecipes title={`Більше від ${recipe.author.displayName}`} recipes={authorRecipes} showAuthor={false} />

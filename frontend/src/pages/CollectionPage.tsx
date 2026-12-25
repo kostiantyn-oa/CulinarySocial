@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import DeleteOutlined from '@mui/icons-material/DeleteOutlined'
 import EditOutlined from '@mui/icons-material/EditOutlined'
-import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
@@ -14,6 +13,7 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
 import { collectionsApi } from '../api/collections'
 import { getErrorMessage, getProblem } from '../api/problem'
+import { LoadError } from '../components/LoadError'
 import { useDocumentTitle } from '../app/useDocumentTitle'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { useNotify } from '../components/notify/useNotify'
@@ -42,7 +42,7 @@ function CollectionView({ id }: { id: string }) {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [busy, setBusy] = useState(false)
 
-  const { data: collection, isPending, isError, error } = useQuery({
+  const { data: collection, isPending, isError, error, refetch } = useQuery({
     queryKey: ['collections', 'detail', id, { page, user: user?.id ?? null }],
     queryFn: () => collectionsApi.get(id, page, PAGE_SIZE),
     placeholderData: keepPreviousData,
@@ -62,11 +62,14 @@ function CollectionView({ id }: { id: string }) {
     )
   }
   if (isError) {
-    const notFound = getProblem(error)?.status === 404
     return (
-      <Alert severity={notFound ? 'info' : 'error'}>
-        {notFound ? 'Колекцію не знайдено. Можливо, вона приватна або її видалили.' : getErrorMessage(error)}
-      </Alert>
+      <LoadError
+        error={error}
+        notFoundTitle="Колекцію не знайдено"
+        notFoundText="Можливо, вона приватна або її видалили."
+        back={{ to: '/', label: 'На головну' }}
+        onRetry={() => void refetch()}
+      />
     )
   }
 

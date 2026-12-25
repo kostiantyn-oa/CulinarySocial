@@ -1,17 +1,16 @@
 import { useMemo, useState } from 'react'
-import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import Grid from '@mui/material/Grid'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useQuery } from '@tanstack/react-query'
 import { FormProvider, useForm } from 'react-hook-form'
-import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { getErrorMessage, getProblem } from '../api/problem'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { getErrorMessage } from '../api/problem'
 import { recipesApi } from '../api/recipes'
 import type { RecipeEditorDto } from '../api/types'
+import { LoadError } from '../components/LoadError'
 import { useDocumentTitle } from '../app/useDocumentTitle'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { useNotify } from '../components/notify/useNotify'
@@ -53,11 +52,15 @@ export default function RecipeEditorPage() {
   }
 
   if (id && query.isError) {
-    const status = getProblem(query.error)?.status
     return (
-      <Alert severity="error" action={<Button component={RouterLink} to="/studio">До студії</Button>}>
-        {status === 404 ? 'Рецепт не знайдено.' : status === 403 ? 'Редагувати рецепт може лише його автор.' : getErrorMessage(query.error)}
-      </Alert>
+      <LoadError
+        error={query.error}
+        notFoundTitle="Рецепт не знайдено"
+        notFoundText="Можливо, ви його видалили."
+        forbiddenText="Редагувати рецепт може лише його автор."
+        back={{ to: '/studio', label: 'До Студії' }}
+        onRetry={() => void query.refetch()}
+      />
     )
   }
 

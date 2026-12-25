@@ -3,7 +3,8 @@ import CircularProgress from '@mui/material/CircularProgress'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import type { AccessLevel, CurrentUser } from '../features/auth/types'
 import { useAuth } from '../features/auth/useAuth'
-import { hasRole } from '../features/auth/useCurrentUser'
+import { hasRole, isModerator } from '../features/auth/useCurrentUser'
+import { ForbiddenPage } from './lazyPages'
 
 function hasAccess(user: CurrentUser, access: AccessLevel) {
   switch (access) {
@@ -13,14 +14,14 @@ function hasAccess(user: CurrentUser, access: AccessLevel) {
     case 'chef':
       return hasRole(user, 'Chef')
     case 'moderator':
-      return hasRole(user, 'Moderator') || hasRole(user, 'Admin')
+      return isModerator(user)
     case 'admin':
       return hasRole(user, 'Admin')
   }
 }
 
 /**
- * Захист групи маршрутів. Гість → /login?returnUrl=…, недостатня роль → /403.
+ * Захист групи маршрутів. Гість → /login?returnUrl=…, недостатня роль → сторінка 403.
  * Це лише зручність інтерфейсу: справжній захист — атрибути [Authorize] на бекенді.
  */
 export function RequireAccess({ access }: { access: AccessLevel }) {
@@ -41,7 +42,7 @@ export function RequireAccess({ access }: { access: AccessLevel }) {
   }
 
   if (!hasAccess(user, access)) {
-    return <Navigate to="/403" replace />
+    return <ForbiddenPage access={access} />
   }
 
   return <Outlet />
