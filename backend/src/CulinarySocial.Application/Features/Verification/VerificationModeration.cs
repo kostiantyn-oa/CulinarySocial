@@ -1,9 +1,11 @@
 using CulinarySocial.Application.Common.Exceptions;
 using CulinarySocial.Application.Common.Interfaces;
 using CulinarySocial.Application.Common.Models;
+using CulinarySocial.Application.Features.Moderation;
 using CulinarySocial.Application.Features.Notifications;
 using CulinarySocial.Application.Features.Recipes.Common;
 using CulinarySocial.Domain.Chefs;
+using CulinarySocial.Domain.Moderation;
 using CulinarySocial.Domain.Recipes;
 using CulinarySocial.Domain.Users;
 using FluentValidation;
@@ -98,7 +100,8 @@ public sealed class RejectVerificationCommandValidator : AbstractValidator<Rejec
             .MaximumLength(VerificationConstraints.CommentMaxLength).WithMessage($"Не більше {VerificationConstraints.CommentMaxLength} символів.");
 }
 
-internal sealed class ReviewVerificationCommandHandler(IApplicationDbContext db, ICurrentUser currentUser, TimeProvider timeProvider, Notifier notifier)
+internal sealed class ReviewVerificationCommandHandler(
+    IApplicationDbContext db, ICurrentUser currentUser, TimeProvider timeProvider, Notifier notifier, Moderator moderator)
     : IRequestHandler<ApproveVerificationCommand>, IRequestHandler<RejectVerificationCommand>
 {
     public async Task Handle(ApproveVerificationCommand request, CancellationToken cancellationToken)
@@ -114,8 +117,8 @@ internal sealed class ReviewVerificationCommandHandler(IApplicationDbContext db,
             db.ChefProfiles.Add(new ChefProfile(user.Id, now));
         }
         notifier.VerificationReviewed(verification);
-        await db.SaveChangesAsync(cancellationToken); // заявка, роль, профіль і сповіщення — однією транзакцією
-        // запис у журнал модерації — етап 10
+        moderator.Log(user, ModerationActionType.VerificationApproved, request.Comment);
+        await db.SaveChangesAsync(cancellationToken); // заявка, роль, профіль, сповіщення й журнал — однією транзакцією
     }
 
     public async Task Handle(RejectVerificationCommand request, CancellationToken cancellationToken)
@@ -123,6 +126,7 @@ internal sealed class ReviewVerificationCommandHandler(IApplicationDbContext db,
         var (verification, moderatorId) = await LoadAsync(request.Id, cancellationToken);
         verification.Reject(moderatorId, request.Comment, timeProvider.GetUtcNow());
         notifier.VerificationReviewed(verification);
+        moderator.Log(await db.Users.FirstAsync(u => u.Id == verification.UserId, cancellationToken), ModerationActionType.VerificationRejected, request.Comment);
         await db.SaveChangesAsync(cancellationToken);
     }
 

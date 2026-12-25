@@ -8,6 +8,7 @@ using CulinarySocial.Domain.Collections;
 using CulinarySocial.Domain.Comments;
 using CulinarySocial.Domain.Dictionaries;
 using CulinarySocial.Domain.Menus;
+using CulinarySocial.Domain.Moderation;
 using CulinarySocial.Domain.Notifications;
 using CulinarySocial.Domain.Recipes;
 using CulinarySocial.Domain.Reviews;
@@ -128,6 +129,20 @@ public class DemoDataTests
         // Про те, що з'явилося до підписки, не сповіщаємо
         var follows = Graph.Of<Follow>().ToDictionary(f => (f.FollowerId, f.FolloweeId), f => f.CreatedAt);
         items.Where(n => n.Type == NotificationType.NewRecipe && follows[(n.UserId, n.ActorId!.Value)] >= n.CreatedAt).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Moderation_ReportsAreValidAndUnique()
+    {
+        var users = Graph.Of<User>().ToDictionary(u => u.UserName, u => u.Id);
+        var recipes = Graph.Of<Recipe>().ToDictionary(r => r.Title, r => r.Id);
+        var rows = DemoModeration.Build(users, recipes[DemoModeration.BorshchTitle], recipes[DemoModeration.KulishTitle], new HashSet<string>(), Now);
+
+        var reports = rows.Select(r => r.Entity).OfType<Report>().ToList();
+        NoDuplicates(reports.Select(r => (r.ReporterId, r.TargetType, r.TargetId)));
+        reports.Where(r => r.TargetId == r.ReporterId || r.CreatedAt > Now).ShouldBeEmpty();
+        // Пропозиції мають бути справді новими, інакше завадить унікальний індекс назв
+        DemoModeration.SuggestedIngredients.Where(name => DictionarySeedData.Ingredients.Any(i => i.Name == name)).ShouldBeEmpty();
     }
 
     private static void NoDuplicates<T>(IEnumerable<T> keys)

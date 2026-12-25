@@ -44,7 +44,7 @@ public class NotificationTests
         settings.SetNotifications(new NotificationPreferences(false, false, false, false, false, false));
 
         string.Join(' ', Enum.GetValues<NotificationType>().Where(settings.Allows))
-            .ShouldBe("VerificationApproved VerificationRejected ContentHidden");
+            .ShouldBe("VerificationApproved VerificationRejected ContentHidden ContentDeleted ContentRestored AppealRejected Warning Blocked IngredientRejected");
     }
 
     [Theory]

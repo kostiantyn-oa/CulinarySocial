@@ -1,8 +1,6 @@
 using CulinarySocial.Application.Common.Exceptions;
 using CulinarySocial.Application.Common.Interfaces;
 using CulinarySocial.Application.Common.Models;
-using CulinarySocial.Application.Features.Blog.Common;
-using CulinarySocial.Application.Features.Menus;
 using CulinarySocial.Application.Features.Recipes.Common;
 using CulinarySocial.Domain.Notifications;
 using FluentValidation;
@@ -11,20 +9,18 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CulinarySocial.Application.Features.Notifications;
 
-public enum NotificationTargetKind
+/// <summary>Чого стосується рішення модерації: самого запису чи коментаря або відгуку під ним.</summary>
+public enum NotificationSubject
 {
-    Recipe,
-    Post,
-    MenuSet,
+    Content,
+    Comment,
+    Review,
 }
-
-/// <param name="IsAvailable">false — контент видалено або приховано: назву показуємо, а посилання — ні</param>
-public sealed record NotificationTargetDto(NotificationTargetKind Kind, Guid Id, string Slug, string Title, bool IsAvailable);
 
 /// <param name="Actor">null — рішення модератора або акаунт видалено</param>
 /// <param name="Text">Початок коментаря чи відгуку або пояснення модератора</param>
 public sealed record NotificationDto(
-    Guid Id, NotificationType Type, AuthorSummaryDto? Actor, NotificationTargetDto? Target, string? Text, DateTimeOffset CreatedAt, bool IsRead);
+    Guid Id, NotificationType Type, AuthorSummaryDto? Actor, ContentLinkDto? Target, NotificationSubject Subject, string? Text, DateTimeOffset CreatedAt, bool IsRead);
 
 public sealed record UnreadCountDto(int Count);
 
@@ -46,7 +42,7 @@ public sealed class GetNotificationsQueryValidator : AbstractValidator<GetNotifi
 /// <summary>GET /api/me/notifications/unread-count — його фронтенд питає кожні 30 секунд, тому запит іде частковим індексом.</summary>
 public sealed record GetUnreadCountQuery : IRequest<UnreadCountDto>;
 
-internal sealed class NotificationQueriesHandler(IApplicationDbContext db, ICurrentUser currentUser, RecipeCardLoader loader)
+internal sealed class NotificationQueriesHandler(IApplicationDbContext db, ICurrentUser currentUser, RecipeCardLoader loader, ContentLinkReader links)
     : IRequestHandler<GetNotificationsQuery, PagedResult<NotificationDto>>, IRequestHandler<GetUnreadCountQuery, UnreadCountDto>
 {
     private const int ExcerptLength = 160;
@@ -75,7 +71,7 @@ internal sealed class NotificationQueriesHandler(IApplicationDbContext db, ICurr
 
         // Пов'язані дані — кількома запитами на всю сторінку, а не окремо на кожне сповіщення
         var actors = await loader.LoadActiveAuthorsAsync(Ids(page, n => n.ActorId), cancellationToken);
-        var targets = await LoadTargetsAsync(page, cancellationToken);
+        var targets = await links.LoadAsync(page.Select(n => n.RecipeId), page.Select(n => n.BlogPostId), page.Select(n => n.MenuSetId), cancellationToken);
         var texts = await LoadTextsAsync(page, cancellationToken);
 
         var items = page.Select(n => new NotificationDto(
@@ -83,40 +79,11 @@ internal sealed class NotificationQueriesHandler(IApplicationDbContext db, ICurr
             n.Type,
             n.ActorId is { } actorId ? actors.GetValueOrDefault(actorId) : null,
             (n.RecipeId ?? n.BlogPostId ?? n.MenuSetId) is { } targetId ? targets.GetValueOrDefault(targetId) : null,
+            n.CommentId is not null ? NotificationSubject.Comment : n.ReviewId is not null ? NotificationSubject.Review : NotificationSubject.Content,
             n.Text ?? Excerpt(texts.GetValueOrDefault(n.Id)),
             n.CreatedAt,
             n.IsRead)).ToList();
         return new PagedResult<NotificationDto>(items, request.Page, request.PageSize, total);
-    }
-
-    /// <summary>IgnoreQueryFilters: назва потрібна й для видаленого контенту, а чи можна його відкрити — перевіряємо окремо.</summary>
-    private async Task<Dictionary<Guid, NotificationTargetDto>> LoadTargetsAsync(List<Notification> page, CancellationToken cancellationToken)
-    {
-        var result = new Dictionary<Guid, NotificationTargetDto>();
-
-        if (Ids(page, n => n.RecipeId) is { Count: > 0 } recipeIds)
-        {
-            var visible = await PublicRecipes.Query(db).Where(r => recipeIds.Contains(r.Id)).Select(r => r.Id).ToListAsync(cancellationToken);
-            var rows = await db.Recipes.IgnoreQueryFilters().Where(r => recipeIds.Contains(r.Id))
-                .Select(r => new { r.Id, r.Slug, r.Title }).ToListAsync(cancellationToken);
-            rows.ForEach(r => result[r.Id] = new(NotificationTargetKind.Recipe, r.Id, r.Slug, r.Title, visible.Contains(r.Id)));
-        }
-        if (Ids(page, n => n.BlogPostId) is { Count: > 0 } postIds)
-        {
-            var visible = await PublicPosts.Query(db).Where(p => postIds.Contains(p.Id)).Select(p => p.Id).ToListAsync(cancellationToken);
-            var rows = await db.BlogPosts.IgnoreQueryFilters().Where(p => postIds.Contains(p.Id))
-                .Select(p => new { p.Id, p.Slug, p.Title }).ToListAsync(cancellationToken);
-            rows.ForEach(p => result[p.Id] = new(NotificationTargetKind.Post, p.Id, p.Slug, p.Title, visible.Contains(p.Id)));
-        }
-        if (Ids(page, n => n.MenuSetId) is { Count: > 0 } menuIds)
-        {
-            var visible = await PublicMenus.Query(db).Where(m => menuIds.Contains(m.Id)).Select(m => m.Id).ToListAsync(cancellationToken);
-            var rows = await db.MenuSets.IgnoreQueryFilters().Where(m => menuIds.Contains(m.Id))
-                .Select(m => new { m.Id, m.Slug, m.Title }).ToListAsync(cancellationToken);
-            rows.ForEach(m => result[m.Id] = new(NotificationTargetKind.MenuSet, m.Id, m.Slug, m.Title, visible.Contains(m.Id)));
-        }
-
-        return result;
     }
 
     /// <summary>Id сповіщення → текст події: коментар, відгук або відповідь автора. Лише невидалені.</summary>

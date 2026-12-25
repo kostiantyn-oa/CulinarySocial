@@ -15,6 +15,7 @@ import type { RecipeEditorDto } from '../api/types'
 import { useDocumentTitle } from '../app/useDocumentTitle'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { useNotify } from '../components/notify/useNotify'
+import { HiddenNotice } from '../features/moderation/HiddenNotice'
 import { LeaveEditorDialog } from '../features/editor/LeaveEditorDialog'
 import { BasicInfoSection } from '../features/recipes/editor/BasicInfoSection'
 import { EditorSidebar } from '../features/recipes/editor/EditorSidebar'
@@ -136,6 +137,11 @@ function RecipeEditor({ initial, sessionKey }: { initial: RecipeEditorDto | null
           {server ? 'Редагування рецепта' : 'Новий рецепт'}
         </Typography>
 
+        {server?.status === 'Hidden' && (
+          <Box sx={{ mb: 3 }}>
+            <HiddenNotice type="Recipe" id={server.id} isOwner />
+          </Box>
+        )}
         <Grid container spacing={3}>
           <Grid size={{ xs: 12, md: 4, lg: 3 }} sx={{ order: { md: 2 } }}>
             <EditorSidebar

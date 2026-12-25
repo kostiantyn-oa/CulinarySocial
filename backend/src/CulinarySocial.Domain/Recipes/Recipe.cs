@@ -6,7 +6,7 @@ namespace CulinarySocial.Domain.Recipes;
 /// Рецепт — ядро сайту й агрегат: групи інгредієнтів, кроки, галерея й теги змінюються лише через нього.
 /// Так правила (ліміти, «кількість ⇒ одиниця», умови публікації, версія) неможливо обійти.
 /// </summary>
-public sealed class Recipe : AuditableEntity, ISoftDeletable
+public sealed class Recipe : AuditableEntity, ISoftDeletable, IModerated
 {
     private readonly List<RecipeIngredientGroup> _groups = [];
     private readonly List<RecipeStep> _steps = [];
@@ -315,10 +315,27 @@ public sealed class Recipe : AuditableEntity, ISoftDeletable
         PublishedAt ??= now;
     }
 
-    /// <summary>Модерація (етап 10).</summary>
+    public bool IsHidden => Status == RecipeStatus.Hidden;
+
     public void Hide() => Status = RecipeStatus.Hidden;
 
-    public void Unhide() => Status = WasEverPublished ? RecipeStatus.Published : RecipeStatus.Draft;
+    /// <summary>Модерація повертає рецепт. Якщо автор за цей час прибрав обов'язкове — він стає чернеткою.</summary>
+    public void Unhide()
+    {
+        if (IsHidden)
+        {
+            Status = WasEverPublished && GetPublishProblems().Count == 0 ? RecipeStatus.Published : RecipeStatus.Draft;
+        }
+    }
+
+    /// <summary>Пропозицію інгредієнта об'єднано з наявним: рядки рецепта переходять на нього.</summary>
+    public void ReplaceIngredient(Guid fromId, Guid toId)
+    {
+        foreach (var row in AllIngredients.Where(i => i.IngredientId == fromId))
+        {
+            row.ReplaceIngredient(toId);
+        }
+    }
 
     public void SetSignature(bool isSignature) => IsSignature = isSignature;
 

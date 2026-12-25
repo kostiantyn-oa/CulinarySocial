@@ -3,11 +3,9 @@ import type {
   ChefCardDto,
   ChefSpecialization,
   EligibilityDto,
-  ModerationVerificationDto,
   PagedResult,
   VerificationBody,
   VerificationRequestDto,
-  VerificationStatus,
 } from './types'
 
 export const chefsApi = {
@@ -20,11 +18,4 @@ export const verificationApi = {
   /** null — ще не подавав (бекенд відповідає 204) */
   mine: () => api.get<VerificationRequestDto | ''>('/verification').then((r) => r.data || null),
   submit: (body: VerificationBody) => api.post<VerificationRequestDto>('/verification', body).then((r) => r.data),
-}
-
-export const moderationApi = {
-  verifications: (status: VerificationStatus, page: number) =>
-    api.get<PagedResult<ModerationVerificationDto>>('/moderation/verifications', { params: { status, page } }).then((r) => r.data),
-  approveVerification: (id: string, comment: string | null) => api.post(`/moderation/verifications/${id}/approve`, { comment }).then(() => undefined),
-  rejectVerification: (id: string, comment: string) => api.post(`/moderation/verifications/${id}/reject`, { comment }).then(() => undefined),
 }

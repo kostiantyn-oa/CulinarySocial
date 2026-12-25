@@ -8,7 +8,7 @@ namespace CulinarySocial.Domain.Comments;
 /// Видалення м'яке (IsDeleted): гілка відповідей лишається, замість тексту — «Коментар видалено».
 /// Тому тут немає глобального фільтра ISoftDeletable — видалений корінь потрібен у списку.
 /// </summary>
-public sealed class Comment : AuditableEntity
+public sealed class Comment : AuditableEntity, IModerated
 {
     private Comment() { } // для EF Core
 
@@ -28,6 +28,8 @@ public sealed class Comment : AuditableEntity
     public bool IsEdited { get; private set; }
     public bool IsDeleted { get; private set; }
     public DateTimeOffset? DeletedAt { get; private set; }
+    /// <summary>Приховано модерацією: гілка лишається, замість тексту — «Коментар приховано модерацією»</summary>
+    public bool IsHidden { get; private set; }
 
     public static Comment ForRecipe(Guid recipeId, Guid userId, string text)
         => new(userId, text) { RecipeId = recipeId };
@@ -45,7 +47,7 @@ public sealed class Comment : AuditableEntity
         {
             throw new DomainException("Відповідати можна лише на кореневий коментар.");
         }
-        if (IsDeleted)
+        if (IsDeleted || IsHidden)
         {
             throw new DomainException("Не можна відповісти на видалений коментар.");
         }
@@ -77,7 +79,7 @@ public sealed class Comment : AuditableEntity
         IsEdited = true;
     }
 
-    /// <summary>Текст лишається в БД для модерації (скарги — етап 10), але API його більше не віддає.</summary>
+    /// <summary>Текст лишається в БД для модерації (розгляд скарг), але API його більше не віддає.</summary>
     public void Delete(DateTimeOffset now)
     {
         if (IsDeleted)
@@ -88,6 +90,10 @@ public sealed class Comment : AuditableEntity
         IsDeleted = true;
         DeletedAt = now;
     }
+
+    public void Hide() => IsHidden = true;
+
+    public void Unhide() => IsHidden = false;
 
     private static string Normalize(string text)
     {

@@ -16,6 +16,8 @@ import { ShareButton } from '../components/ShareButton'
 import { ArticleContent } from '../features/blog/ArticleContent'
 import { CommentsSection } from '../features/comments/CommentsSection'
 import { LikeToggle } from '../features/likes/LikeToggle'
+import { HiddenNotice } from '../features/moderation/HiddenNotice'
+import { ReportActions } from '../features/moderation/ReportActions'
 import { FollowButton } from '../features/users/FollowButton'
 import { UserAvatar, UserName } from '../features/users/UserLabel'
 import { formatDate } from '../lib/date'
@@ -50,13 +52,8 @@ export default function BlogPostPage() {
   const published = post.status === 'Published'
   return (
     <Stack spacing={4} component="article" sx={{ maxWidth: 800, mx: 'auto', width: '100%' }}>
-      {!published && (
-        <Alert severity={post.status === 'Hidden' ? 'warning' : 'info'}>
-          {post.status === 'Hidden'
-            ? 'Пост приховано модератором: його бачите лише ви та модератори.'
-            : 'Це чернетка — її бачите лише ви. Опублікуйте пост у редакторі, щоб його побачили інші.'}
-        </Alert>
-      )}
+      {post.status === 'Hidden' && <HiddenNotice type="Post" id={post.id} isOwner={post.isOwner} />}
+      {post.status === 'Draft' && <Alert severity="info">Це чернетка — її бачите лише ви. Опублікуйте пост у редакторі, щоб його побачили інші.</Alert>}
 
       <Stack spacing={2}>
         {post.tags.length > 0 && (
@@ -118,6 +115,9 @@ export default function BlogPostPage() {
           />
         )}
         {published && <ShareButton title={post.title} />}
+        {published && (
+          <ReportActions type="Post" id={post.id} isOwn={post.isOwner} onModerated={() => void queryClient.invalidateQueries({ queryKey: ['posts'] })} />
+        )}
         {post.isOwner && (
           <Button variant="outlined" startIcon={<EditOutlined />} component={RouterLink} to={`/blog/${post.id}/edit`}>
             Редагувати

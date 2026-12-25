@@ -15,6 +15,7 @@ import type { AuthorSummaryDto, ReviewDto } from '../../api/types'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { useNotify } from '../../components/notify/useNotify'
 import { formatDate } from '../../lib/date'
+import { ReportActions } from '../moderation/ReportActions'
 import { DELETED_USER } from '../users/labels'
 import { UserAvatar, UserName } from '../users/UserLabel'
 import { PhotoViewer } from './PhotoViewer'
@@ -25,8 +26,6 @@ interface ReviewCardProps {
   review: ReviewDto
   /** Автор рецепта: «Відповісти» і «Вибір автора» */
   isRecipeAuthor?: boolean
-  /** Модератор: може видалити чужий відгук */
-  canModerate?: boolean
   /** Без кнопок (вкладка профілю) */
   readOnly?: boolean
   /** Ім'я автора рецепта — для підпису відповіді */
@@ -35,7 +34,7 @@ interface ReviewCardProps {
   onChanged?: () => void
 }
 
-export function ReviewCard({ review, isRecipeAuthor = false, canModerate = false, readOnly = false, recipeAuthor, onChanged }: ReviewCardProps) {
+export function ReviewCard({ review, isRecipeAuthor = false, readOnly = false, recipeAuthor, onChanged }: ReviewCardProps) {
   const notify = useNotify()
   const [editing, setEditing] = useState(false)
   const [replying, setReplying] = useState(false)
@@ -77,8 +76,6 @@ export function ReviewCard({ review, isRecipeAuthor = false, canModerate = false
       </Box>
     )
   }
-
-  const canDelete = review.isMine || canModerate
 
   return (
     <Box component="article" sx={{ py: 2, borderBottom: 1, borderColor: 'divider' }}>
@@ -134,7 +131,7 @@ export function ReviewCard({ review, isRecipeAuthor = false, canModerate = false
             />
           )}
 
-          {!readOnly && !replying && (review.isMine || isRecipeAuthor || canDelete) && (
+          {!readOnly && !replying && (
             <Stack direction="row" spacing={0.5} useFlexGap sx={{ mt: 1, flexWrap: 'wrap', ml: -1 }}>
               {review.isMine && (
                 <Button size="small" onClick={() => setEditing(true)} disabled={busy}>
@@ -160,11 +157,12 @@ export function ReviewCard({ review, isRecipeAuthor = false, canModerate = false
                   </Button>
                 </>
               )}
-              {canDelete && (
+              {review.isMine && (
                 <Button size="small" color="error" onClick={() => setConfirmDelete(true)} disabled={busy}>
                   Видалити
                 </Button>
               )}
+              <ReportActions type="Review" id={review.id} isOwn={review.isMine} compact onModerated={onChanged} />
             </Stack>
           )}
         </Box>
@@ -178,7 +176,7 @@ export function ReviewCard({ review, isRecipeAuthor = false, canModerate = false
       <ConfirmDialog
         open={confirmDelete}
         title="Видалити відгук?"
-        text={review.isMine ? 'Оцінка більше не враховуватиметься в рейтингу рецепта.' : 'Відгук зникне для всіх користувачів.'}
+        text="Оцінка більше не враховуватиметься в рейтингу рецепта."
         confirmLabel="Видалити"
         busy={busy}
         onClose={() => setConfirmDelete(false)}

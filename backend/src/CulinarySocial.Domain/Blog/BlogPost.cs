@@ -18,7 +18,7 @@ public static class BlogConstraints
 public sealed record BlogContent(string? Html, string? Excerpt, int ReadingMinutes, IReadOnlyCollection<Guid> RecipeIds);
 
 /// <summary>Кулінарна історія верифікованого кухаря.</summary>
-public sealed class BlogPost : AuditableEntity, ISoftDeletable
+public sealed class BlogPost : AuditableEntity, ISoftDeletable, IModerated
 {
     private readonly List<BlogPostTag> _tags = [];
     private readonly List<BlogPostRecipe> _recipes = [];
@@ -117,6 +117,19 @@ public sealed class BlogPost : AuditableEntity, ISoftDeletable
 
         Status = ContentStatus.Published;
         PublishedAt ??= now;
+    }
+
+    public bool IsHidden => Status == ContentStatus.Hidden;
+
+    public void Hide() => Status = ContentStatus.Hidden;
+
+    /// <summary>Модерація повертає запис. Якщо автор за цей час прибрав обов'язкове — він стає чернеткою.</summary>
+    public void Unhide()
+    {
+        if (IsHidden)
+        {
+            Status = WasEverPublished && GetPublishProblems().Count == 0 ? ContentStatus.Published : ContentStatus.Draft;
+        }
     }
 
     private static string NormalizeTitle(string title)

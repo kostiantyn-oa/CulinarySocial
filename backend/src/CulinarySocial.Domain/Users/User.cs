@@ -35,7 +35,10 @@ public sealed class User : AuditableEntity
     public string? Bio { get; private set; }
     public string? City { get; private set; }
     public UserStatus Status { get; private set; } = UserStatus.Active;
+    /// <summary>null для заблокованого — безстроково</summary>
     public DateTimeOffset? BlockedUntil { get; private set; }
+    /// <summary>Причину бачить користувач, коли намагається увійти</summary>
+    public string? BlockReason { get; private set; }
     /// <summary>Коли користувач видалив акаунт (відлік 30 днів на відновлення)</summary>
     public DateTimeOffset? DeactivatedAt { get; private set; }
     /// <summary>Коли персональні дані остаточно знеособлено (після 30 днів)</summary>
@@ -134,6 +137,29 @@ public sealed class User : AuditableEntity
     public bool IsBlocked(DateTimeOffset now)
         => Status == UserStatus.Blocked && (BlockedUntil is null || BlockedUntil > now);
 
+    /// <param name="until">null — безстроково</param>
+    public void Block(DateTimeOffset? until, string reason)
+    {
+        if (IsDeactivated)
+        {
+            throw new DomainException("Цей акаунт уже видалено.");
+        }
+
+        Status = UserStatus.Blocked;
+        BlockedUntil = until;
+        BlockReason = reason;
+    }
+
+    public void Unblock()
+    {
+        if (Status == UserStatus.Blocked)
+        {
+            Status = UserStatus.Active;
+            BlockedUntil = null;
+            BlockReason = null;
+        }
+    }
+
     // ---------- Профіль ----------
 
     public void UpdateProfile(string displayName, string? bio, string? city)
@@ -203,6 +229,15 @@ public sealed class User : AuditableEntity
         Sync(_allergens, allergens, a => a.AllergenId, id => new UserAllergen(Id, id));
         Sync(_diets, dietSet, d => d.Diet, d => new UserDiet(Id, d));
         Sync(_dislikedIngredients, disliked, i => i.IngredientId, id => new UserDislikedIngredient(Id, id));
+    }
+
+    /// <summary>Пропозицію інгредієнта об'єднано з наявним.</summary>
+    public void ReplaceDislikedIngredient(Guid fromId, Guid toId)
+    {
+        if (_dislikedIngredients.RemoveAll(i => i.IngredientId == fromId) > 0 && !_dislikedIngredients.Exists(i => i.IngredientId == toId))
+        {
+            _dislikedIngredients.Add(new UserDislikedIngredient(Id, toId));
+        }
     }
 
     /// <summary>Новий email треба підтвердити знову (публікація знову недоступна до підтвердження).</summary>

@@ -27,7 +27,7 @@ public enum MenuLayout
 public sealed record MenuSectionInput(string? Title, IReadOnlyList<Guid> RecipeIds);
 
 /// <summary>Авторський сет меню кухаря: впорядковані рецепти за секціями або днями.</summary>
-public sealed class MenuSet : AuditableEntity, ISoftDeletable
+public sealed class MenuSet : AuditableEntity, ISoftDeletable, IModerated
 {
     private readonly List<MenuSetSection> _sections = [];
     private readonly List<MenuSetTag> _tags = [];
@@ -143,6 +143,19 @@ public sealed class MenuSet : AuditableEntity, ISoftDeletable
 
         Status = ContentStatus.Published;
         PublishedAt ??= now;
+    }
+
+    public bool IsHidden => Status == ContentStatus.Hidden;
+
+    public void Hide() => Status = ContentStatus.Hidden;
+
+    /// <summary>Модерація повертає запис. Якщо автор за цей час прибрав обов'язкове — він стає чернеткою.</summary>
+    public void Unhide()
+    {
+        if (IsHidden)
+        {
+            Status = WasEverPublished && GetPublishProblems().Count == 0 ? ContentStatus.Published : ContentStatus.Draft;
+        }
     }
 
     /// <summary>

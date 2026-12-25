@@ -12,11 +12,14 @@ export interface NotificationView {
 const PATHS = { Recipe: 'recipes', Post: 'blog', MenuSet: 'menus' } as const
 
 /** Текст і посилання сповіщення. Формулювання — без «опублікував / опублікувала»: стать користувача невідома. */
-export function describeNotification({ type, actor, target }: NotificationDto): NotificationView {
+export function describeNotification({ type, actor, target, subject }: NotificationDto): NotificationView {
   const title = target ? `«${target.title}»` : 'видалений запис'
   const page = target?.isAvailable ? `/${PATHS[target.kind]}/${target.slug}` : null
   const at = (hash: string) => (page ? `${page}#${hash}` : null)
   const who = actor?.displayName ?? DELETED_USER
+  const what = subject === 'Comment' ? `ваш коментар до ${title}` : subject === 'Review' ? `ваш відгук до ${title}` : title
+  // приховане автор бачить лише в редакторі; у коментаря й відгуку редактора немає
+  const own = target && subject === 'Content' ? `/${PATHS[target.kind]}/${target.id}/edit` : null
 
   switch (type) {
     case 'NewRecipe':
@@ -42,7 +45,18 @@ export function describeNotification({ type, actor, target }: NotificationDto): 
     case 'VerificationRejected':
       return { who: null, text: 'Заявку на верифікацію відхилено.', link: '/verification' }
     case 'ContentHidden':
-      // приховане автор бачить лише в редакторі
-      return { who: null, text: `Модерація приховала ${title}.`, link: target ? `/${PATHS[target.kind]}/${target.id}/edit` : null }
+      return { who: null, text: `Модерація приховала ${what}.`, link: own }
+    case 'AppealRejected':
+      return { who: null, text: `Повторна перевірка: ${title} лишається прихованим.`, link: own }
+    case 'ContentRestored':
+      return { who: null, text: `Модерація повернула на сайт ${what}.`, link: page }
+    case 'ContentDeleted':
+      return { who: null, text: `Модерація видалила ${what}.`, link: null }
+    case 'Warning':
+      return { who: null, text: 'Попередження від модерації. Повторне порушення може призвести до блокування.', link: '/rules' }
+    case 'Blocked':
+      return { who: null, text: 'Ваш акаунт було заблоковано.', link: '/rules' }
+    case 'IngredientRejected':
+      return { who: null, text: 'Запропонований вами інгредієнт відхилено. Якщо він є у ваших рецептах, оберіть інший.', link: '/studio' }
   }
 }

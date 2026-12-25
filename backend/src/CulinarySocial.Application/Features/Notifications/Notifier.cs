@@ -1,7 +1,10 @@
 using CulinarySocial.Application.Common.Interfaces;
+using CulinarySocial.Domain.Blog;
 using CulinarySocial.Domain.Chefs;
 using CulinarySocial.Domain.Comments;
+using CulinarySocial.Domain.Menus;
 using CulinarySocial.Domain.Notifications;
+using CulinarySocial.Domain.Recipes;
 using CulinarySocial.Domain.Reviews;
 using Microsoft.EntityFrameworkCore;
 
@@ -86,6 +89,33 @@ internal sealed class Notifier(IApplicationDbContext db, TimeProvider timeProvid
             Text = request.ModeratorComment,
         });
 
+    /// <summary>Рішення модерації щодо контенту: приховано, видалено, повернуто, відмовлено в повторній перевірці.</summary>
+    public void ContentModerated(NotificationType type, Guid authorId, object content, string? reason)
+    {
+        var (recipeId, postId, menuId, reviewId, commentId) = content switch
+        {
+            Recipe r => ((Guid?)r.Id, (Guid?)null, (Guid?)null, (Guid?)null, (Guid?)null),
+            BlogPost p => (null, p.Id, null, null, null),
+            MenuSet m => (null, null, m.Id, null, null),
+            Review v => (v.RecipeId, null, null, v.Id, null),
+            Comment c => (c.RecipeId, c.BlogPostId, c.MenuSetId, null, c.Id),
+            _ => throw new ArgumentException("Невідомий тип контенту.", nameof(content)),
+        };
+        db.Notifications.Add(new Notification(authorId, type, actorId: null, timeProvider.GetUtcNow())
+        {
+            RecipeId = recipeId,
+            BlogPostId = postId,
+            MenuSetId = menuId,
+            ReviewId = reviewId,
+            CommentId = commentId,
+            Text = Limit(reason),
+        });
+    }
+
+    /// <summary>Рішення щодо самого користувача: попередження, блокування, відхилена пропозиція інгредієнта.</summary>
+    public void UserModerated(NotificationType type, Guid userId, string text)
+        => db.Notifications.Add(new Notification(userId, type, actorId: null, timeProvider.GetUtcNow()) { Text = Limit(text) });
+
     // ---------- Подію скасовано — сповіщення прибираємо ----------
 
     /// <summary>Інакше «підписався — відписався — підписався» засипало б людину сповіщеннями.</summary>
@@ -117,6 +147,10 @@ internal sealed class Notifier(IApplicationDbContext db, TimeProvider timeProvid
         db.Notifications.Add(create(userId, type, actorId, timeProvider.GetUtcNow()));
         return true;
     }
+
+    private static string? Limit(string? text)
+        => string.IsNullOrWhiteSpace(text) ? null
+            : text.Length <= NotificationConstraints.TextMaxLength ? text.Trim() : text[..NotificationConstraints.TextMaxLength];
 
     private async Task RemoveAsync(IQueryable<Notification> query, CancellationToken cancellationToken)
         => db.Notifications.RemoveRange(await query.ToListAsync(cancellationToken));

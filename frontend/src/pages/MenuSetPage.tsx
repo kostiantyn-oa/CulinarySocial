@@ -21,6 +21,8 @@ import { GuestsPanel } from '../features/menus/GuestsPanel'
 import { MenuDish } from '../features/menus/MenuDish'
 import { days, dishes, formatCookingTime, sectionTitle } from '../features/menus/menuLabels'
 import { SaveMenuButton } from '../features/menus/SaveMenuButton'
+import { HiddenNotice } from '../features/moderation/HiddenNotice'
+import { ReportActions } from '../features/moderation/ReportActions'
 import { FollowButton } from '../features/users/FollowButton'
 import { UserAvatar, UserName } from '../features/users/UserLabel'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
@@ -72,13 +74,8 @@ function MenuContent({ menu }: { menu: MenuSetDto }) {
 
   return (
     <Stack spacing={4} component="article">
-      {!published && (
-        <Alert severity={menu.status === 'Hidden' ? 'warning' : 'info'}>
-          {menu.status === 'Hidden'
-            ? 'Сет приховано модератором: його бачите лише ви та модератори.'
-            : 'Це чернетка — її бачите лише ви. Опублікуйте сет у конструкторі, щоб його побачили інші.'}
-        </Alert>
-      )}
+      {menu.status === 'Hidden' && <HiddenNotice type="MenuSet" id={menu.id} isOwner={menu.isOwner} />}
+      {menu.status === 'Draft' && <Alert severity="info">Це чернетка — її бачите лише ви. Опублікуйте сет у конструкторі, щоб його побачили інші.</Alert>}
       {menu.isOwner && menu.unavailableCount > 0 && (
         <Alert severity="warning">
           {menu.unavailableCount} {plural(menu.unavailableCount, ['страву', 'страви', 'страв'])} не показано: рецепт видалили або приховали. Замініть у конструкторі.
@@ -135,6 +132,7 @@ function MenuContent({ menu }: { menu: MenuSetDto }) {
                   />
                   <SaveMenuButton menu={menu} />
                   <ShareButton title={menu.title} />
+                  <ReportActions type="MenuSet" id={menu.id} isOwn={menu.isOwner} onModerated={() => void queryClient.invalidateQueries({ queryKey: ['menus'] })} />
                 </>
               )}
               {menu.isOwner && (

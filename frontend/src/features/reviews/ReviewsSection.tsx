@@ -17,7 +17,6 @@ import type { RecipeDetailDto, ReviewDto } from '../../api/types'
 import { useScrollToHash } from '../../app/useScrollToHash'
 import { useNotify } from '../../components/notify/useNotify'
 import { ConfirmEmailNotice } from '../auth/ConfirmEmailNotice'
-import { hasRole } from '../auth/useCurrentUser'
 import { useAuth } from '../auth/useAuth'
 import { RatingSummary } from './RatingSummary'
 import { ReviewCard } from './ReviewCard'
@@ -88,7 +87,7 @@ export function ReviewsSection({ recipe }: { recipe: RecipeDetailDto }) {
 
               {data.myReview && (
                 <Paper variant="outlined" sx={{ px: 2, '& > article': { borderBottom: 0 } }}>
-                  <ReviewCard review={data.myReview} recipeAuthor={recipe.author} canModerate={hasRole(user, 'Moderator') || hasRole(user, 'Admin')} onChanged={refresh} />
+                  <ReviewCard review={data.myReview} recipeAuthor={recipe.author} onChanged={refresh} />
                 </Paper>
               )}
 
@@ -112,7 +111,7 @@ export function ReviewsSection({ recipe }: { recipe: RecipeDetailDto }) {
                 empty={rating === undefined && !withPhotos ? null : data.myReview ? 'Інших відгуків за цим фільтром немає.' : 'Немає відгуків за цим фільтром.'}
                 recipe={recipe}
                 isRecipeAuthor={data.isRecipeAuthor}
-                canModerate={hasRole(user, 'Moderator') || hasRole(user, 'Admin')}
+               
                 onChanged={refresh}
               />
 
@@ -140,11 +139,10 @@ interface ReviewsListProps {
   empty: string | null
   recipe: RecipeDetailDto
   isRecipeAuthor: boolean
-  canModerate: boolean
   onChanged: () => void
 }
 
-function ReviewsList({ items, empty, recipe, isRecipeAuthor, canModerate, onChanged }: ReviewsListProps) {
+function ReviewsList({ items, empty, recipe, isRecipeAuthor, onChanged }: ReviewsListProps) {
   if (items.length === 0) {
     return empty ? <Typography color="textSecondary">{empty}</Typography> : null
   }
@@ -156,7 +154,6 @@ function ReviewsList({ items, empty, recipe, isRecipeAuthor, canModerate, onChan
           review={review}
           recipeAuthor={recipe.author}
           isRecipeAuthor={isRecipeAuthor}
-          canModerate={canModerate}
           onChanged={onChanged}
         />
       ))}

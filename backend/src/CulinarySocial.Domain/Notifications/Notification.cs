@@ -21,8 +21,16 @@ public enum NotificationType
     AuthorsChoice,
     VerificationApproved,
     VerificationRejected,
-    /// <summary>Модератор приховав мій контент (дія — етап 10)</summary>
+    /// <summary>Модерація приховала мій контент (сама або автоматично після п'яти скарг)</summary>
     ContentHidden,
+    ContentDeleted,
+    ContentRestored,
+    /// <summary>Повторна перевірка: контент лишився прихованим</summary>
+    AppealRejected,
+    Warning,
+    Blocked,
+    /// <summary>Запропонований мною інгредієнт не прийнято — у рецепті його варто замінити</summary>
+    IngredientRejected,
 }
 
 public static class NotificationConstraints

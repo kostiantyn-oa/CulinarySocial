@@ -19,6 +19,7 @@ import { useDocumentTitle } from '../app/useDocumentTitle'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { muiField } from '../components/form/muiField'
 import { useNotify } from '../components/notify/useNotify'
+import { HiddenNotice } from '../features/moderation/HiddenNotice'
 import { ContentSidebar } from '../features/editor/ContentSidebar'
 import { LeaveEditorDialog } from '../features/editor/LeaveEditorDialog'
 import { TagsField } from '../features/editor/TagsField'
@@ -173,6 +174,11 @@ function MenuEditor({ initial, sessionKey }: { initial: MenuSetEditorDto | null;
         <Typography variant="h4" component="h1" gutterBottom>
           {server ? 'Редагування сету меню' : 'Новий сет меню'}
         </Typography>
+        {server?.status === 'Hidden' && (
+          <Box sx={{ mb: 3 }}>
+            <HiddenNotice type="MenuSet" id={server.id} isOwner />
+          </Box>
+        )}
         <Grid container spacing={3}>
           <Grid size={{ xs: 12, md: 4, lg: 3 }} sx={{ order: { md: 2 } }}>
             <ContentSidebar

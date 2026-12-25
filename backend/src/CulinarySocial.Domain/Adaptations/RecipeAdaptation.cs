@@ -75,6 +75,10 @@ public sealed class RecipeAdaptation : AuditableEntity
         Notes = trimmedNotes;
     }
 
+    /// <summary>Пропозицію інгредієнта об'єднано з наявним.</summary>
+    public void ReplaceIngredient(Guid fromId, Guid toId)
+        => _replacements.FindAll(r => r.NewIngredientId == fromId).ForEach(r => r.ReplaceIngredient(toId));
+
     public bool IsOutdated(int currentRecipeVersion) => currentRecipeVersion > BaseRecipeVersion;
 
     /// <summary>
@@ -133,6 +137,8 @@ public sealed class AdaptationReplacement : Entity
     public decimal? Amount { get; private set; }
     public Guid? UnitId { get; private set; }
     public string? Comment { get; private set; }
+
+    internal void ReplaceIngredient(Guid ingredientId) => NewIngredientId = ingredientId;
 
     internal void Update(ReplacementInput input)
     {

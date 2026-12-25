@@ -26,6 +26,7 @@ import { UserCollections } from '../features/collections/UserCollections'
 import { SPECIALIZATION_LABELS } from '../features/chefs/chefLabels'
 import { SignatureRecipes } from '../features/chefs/SignatureRecipes'
 import { UserMenus } from '../features/menus/MenuLists'
+import { ReportActions } from '../features/moderation/ReportActions'
 import { RecipeCard } from '../features/recipes/RecipeCard'
 import { UserReviewsList } from '../features/reviews/UserReviewsList'
 import { FollowButton } from '../features/users/FollowButton'
@@ -127,7 +128,10 @@ function ProfileHeader({ profile, onOpenTab }: { profile: PublicProfileDto; onOp
                 Редагувати профіль
               </Button>
             ) : (
-              <FollowButton userId={profile.id} isFollowing={profile.isFollowedByMe} />
+              <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+                <FollowButton userId={profile.id} isFollowing={profile.isFollowedByMe} />
+                <ReportActions type="User" id={profile.id} isOwn={profile.isMe} />
+              </Stack>
             )}
           </Box>
         </Stack>

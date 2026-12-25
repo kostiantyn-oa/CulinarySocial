@@ -26,6 +26,8 @@ public sealed class RecipeIngredient : Entity
 
     internal void MoveTo(Guid groupId) => GroupId = groupId;
 
+    internal void ReplaceIngredient(Guid ingredientId) => IngredientId = ingredientId;
+
     internal void Update(RecipeIngredientInput input, int order)
     {
         if (input.Amount is { } amount && (amount <= 0 || amount > RecipeConstraints.MaxAmount))

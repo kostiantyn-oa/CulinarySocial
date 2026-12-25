@@ -37,18 +37,22 @@ internal sealed class CommentReader(IApplicationDbContext db, ICurrentUser curre
         var authors = await loader.LoadActiveAuthorsAsync(all.Select(c => c.UserId).Distinct().ToList(), cancellationToken);
         var repliesByRoot = replies.ToLookup(r => r.ParentId);
 
+        // Текст видаленого й прихованого коментаря не виходить за межі сервера
+        static bool IsGone(Comment c) => c.IsDeleted || c.IsHidden;
+
         CommentDto Map(Comment c, IReadOnlyList<CommentDto> children) => new(
             c.Id,
             c.ParentId,
-            c.IsDeleted ? null : authors.GetValueOrDefault(c.UserId),
-            c.IsDeleted ? null : c.Text,
+            IsGone(c) ? null : authors.GetValueOrDefault(c.UserId),
+            IsGone(c) ? null : c.Text,
             c.IsEdited,
             c.IsDeleted,
-            !c.IsDeleted && c.UserId == contentOwnerId,
+            c.IsHidden,
+            !IsGone(c) && c.UserId == contentOwnerId,
             likes.GetValueOrDefault(c.Id),
             likedByMe.Contains(c.Id),
             c.CreatedAt,
-            !c.IsDeleted && me == c.UserId,
+            !IsGone(c) && me == c.UserId,
             children);
 
         return roots

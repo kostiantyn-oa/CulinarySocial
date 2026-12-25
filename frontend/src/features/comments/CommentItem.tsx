@@ -12,12 +12,12 @@ import type { CommentDto } from '../../api/types'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { useNotify } from '../../components/notify/useNotify'
 import { formatDateTime } from '../../lib/date'
+import { ReportActions } from '../moderation/ReportActions'
 import { UserAvatar, UserName } from '../users/UserLabel'
 import { CommentForm } from './CommentForm'
 
 interface CommentItemProps {
   comment: CommentDto
-  canModerate: boolean
   /** Немає — відповісти не можна (гілку видалено або email не підтверджено) */
   onReply?: () => void
   /** Гостя веде на вхід; повертає false, якщо дію треба зупинити */
@@ -26,16 +26,16 @@ interface CommentItemProps {
 }
 
 /** Один коментар (корінь або відповідь): текст, лайк, відповісти, редагувати, видалити. */
-export function CommentItem({ comment, canModerate, onReply, requireUser, onChanged }: CommentItemProps) {
+export function CommentItem({ comment, onReply, requireUser, onChanged }: CommentItemProps) {
   const notify = useNotify()
   const [editing, setEditing] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
-  if (comment.isDeleted) {
+  if (comment.isDeleted || comment.isHidden) {
     return (
       <Typography color="textSecondary" sx={{ fontStyle: 'italic', py: 1 }}>
-        Коментар видалено
+        {comment.isHidden && !comment.isDeleted ? 'Коментар приховано модерацією' : 'Коментар видалено'}
       </Typography>
     )
   }
@@ -97,11 +97,12 @@ export function CommentItem({ comment, canModerate, onReply, requireUser, onChan
                   Редагувати
                 </Button>
               )}
-              {(comment.isMine || canModerate) && (
+              {comment.isMine && (
                 <Button size="small" color="error" onClick={() => setConfirmDelete(true)}>
                   Видалити
                 </Button>
               )}
+              <ReportActions type="Comment" id={comment.id} isOwn={comment.isMine} compact onModerated={onChanged} />
             </Stack>
           </>
         )}

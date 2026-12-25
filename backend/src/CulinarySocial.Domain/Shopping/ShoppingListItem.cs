@@ -45,6 +45,9 @@ public sealed class ShoppingListItem : AuditableEntity
 
     public void SetChecked(bool value) => IsChecked = value;
 
+    /// <summary>Пропозицію інгредієнта об'єднано з наявним.</summary>
+    public void ReplaceIngredient(Guid ingredientId) => IngredientId = ingredientId;
+
     internal void SetQuantity(decimal amount, Guid unitId)
     {
         if (amount <= 0)

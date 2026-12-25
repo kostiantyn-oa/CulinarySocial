@@ -14,7 +14,8 @@ internal static class AccountStatusGuard
             var until = user.BlockedUntil is { } date
                 ? $" до {TimeZoneInfo.ConvertTime(date, KyivTime.Zone):dd.MM.yyyy HH:mm} (за Києвом)"
                 : " безстроково";
-            throw new ForbiddenAccessException($"Акаунт заблоковано{until}.");
+            var reason = user.BlockReason is { } text ? $" Причина: {text}" : string.Empty;
+            throw new ForbiddenAccessException($"Акаунт заблоковано{until}.{reason}");
         }
 
         if (user.Status == UserStatus.Deactivated)

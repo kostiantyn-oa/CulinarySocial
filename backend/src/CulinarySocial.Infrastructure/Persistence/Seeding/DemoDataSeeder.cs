@@ -10,7 +10,8 @@ namespace CulinarySocial.Infrastructure.Persistence.Seeding;
 /// <param name="RemovedRecipes">Назви рецептів, прибраних із сайту перед наповненням</param>
 /// <param name="Graph">null — демо-дані вже були в базі</param>
 /// <param name="Notifications">Скільки сповіщень додано</param>
-public sealed record DemoSeedResult(DemoGraph? Graph, IReadOnlyList<string> RemovedRecipes, int Notifications);
+/// <param name="ModerationItems">Скільки записів додано в черги модератора</param>
+public sealed record DemoSeedResult(DemoGraph? Graph, IReadOnlyList<string> RemovedRecipes, int Notifications, int ModerationItems);
 
 /// <summary>
 /// Записує демо-дані одним SaveChanges в одній транзакції: або все, або нічого.
@@ -27,10 +28,10 @@ public sealed class DemoDataSeeder(string connectionString, IPasswordHasher pass
 
         var now = timeProvider.GetUtcNow();
 
-        // Повторний запуск не чіпає наявного (інакше зникли б додані вручну фото), лише додає сповіщення, якщо їх ще немає
+        // Повторний запуск не чіпає наявного (інакше зникли б додані вручну фото), лише додає те, чого ще немає
         if (await db.Users.AnyAsync(u => u.Email.EndsWith(DemoUser.EmailDomain), cancellationToken))
         {
-            return new DemoSeedResult(null, [], await AddNotificationsAsync(db, now, cancellationToken));
+            return new DemoSeedResult(null, [], await AddNotificationsAsync(db, now, cancellationToken), await AddModerationAsync(db, now, cancellationToken));
         }
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -61,8 +62,42 @@ public sealed class DemoDataSeeder(string connectionString, IPasswordHasher pass
 
         await db.SaveChangesAsync(cancellationToken);
         var notifications = await AddNotificationsAsync(db, now, cancellationToken);
+        var moderation = await AddModerationAsync(db, now, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return new DemoSeedResult(graph, removed, notifications);
+        return new DemoSeedResult(graph, removed, notifications, moderation);
+    }
+
+    /// <summary>Скарги й пропозиції інгредієнтів — щоб у панелі модерації було що показати. Лише поки скарг немає зовсім.</summary>
+    private static async Task<int> AddModerationAsync(AppDbContext db, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (await db.Reports.AnyAsync(cancellationToken))
+        {
+            return 0;
+        }
+
+        var users = await db.Users.Where(u => u.Email.EndsWith(DemoUser.EmailDomain)).ToDictionaryAsync(u => u.UserName, u => u.Id, cancellationToken);
+        var recipes = await db.Recipes.Where(r => r.Status == RecipeStatus.Published && (r.Title == DemoModeration.BorshchTitle || r.Title == DemoModeration.KulishTitle))
+            .Select(r => new { r.Id, r.Title }).ToListAsync(cancellationToken);
+        if (!users.ContainsKey(DemoModeration.SpammerUserName)
+            || recipes.Find(r => r.Title == DemoModeration.BorshchTitle) is not { } borshch || recipes.Find(r => r.Title == DemoModeration.KulishTitle) is not { } kulish)
+        {
+            return 0; // демо-рецепти перейменовано або видалено
+        }
+
+        var suggested = DemoModeration.SuggestedIngredients.ToList();
+        var existing = (await db.Ingredients.Where(i => suggested.Contains(i.Name)).Select(i => i.Name).ToListAsync(cancellationToken)).ToHashSet();
+        var rows = DemoModeration.Build(users, borshch.Id, kulish.Id, existing, now);
+        foreach (var (entity, createdAt) in rows)
+        {
+            db.Add(entity);
+            if (entity is IAuditable)
+            {
+                db.Entry(entity).Property(nameof(IAuditable.CreatedAt)).CurrentValue = createdAt;
+                db.Entry(entity).Property(nameof(IAuditable.UpdatedAt)).CurrentValue = createdAt;
+            }
+        }
+        await db.SaveChangesAsync(cancellationToken);
+        return rows.Count;
     }
 
     private static async Task<int> AddNotificationsAsync(AppDbContext db, DateTimeOffset now, CancellationToken cancellationToken)

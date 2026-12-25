@@ -25,11 +25,11 @@ internal static class CommentRules
     public static Task EnsureCanWriteAsync(IApplicationDbContext db, Guid userId, CancellationToken cancellationToken)
         => EmailConfirmationGuard.EnsureConfirmedAsync(db, userId, "Підтвердьте email, щоб коментувати.", cancellationToken);
 
-    /// <summary>Невидалений коментар на видимому об'єкті, інакше 404.</summary>
+    /// <summary>Видимий (не видалений і не прихований) коментар на видимому об'єкті, інакше 404.</summary>
     public static async Task<(Comment Comment, CommentTarget Target)> LoadAsync(
         IApplicationDbContext db, Guid commentId, CancellationToken cancellationToken)
     {
-        var comment = await db.Comments.FirstOrDefaultAsync(c => c.Id == commentId && !c.IsDeleted, cancellationToken)
+        var comment = await db.Comments.FirstOrDefaultAsync(c => c.Id == commentId && !c.IsDeleted && !c.IsHidden, cancellationToken)
             ?? throw new NotFoundException("Коментар не знайдено.");
         return (comment, await CommentTargets.ResolveAsync(db, comment, cancellationToken));
     }
@@ -120,7 +120,10 @@ internal sealed class UpdateCommentCommandHandler(IApplicationDbContext db, ICur
 
 // ---------- Видалити ----------
 
-/// <summary>DELETE /api/comments/{id} — автор коментаря або модератор; м'яко («Коментар видалено»).</summary>
+/// <summary>
+/// DELETE /api/comments/{id} — лише автор; м'яко («Коментар видалено»). Модератор діє через панель модерації:
+/// там обов'язкова причина, запис у журналі й сповіщення автору.
+/// </summary>
 public sealed record DeleteCommentCommand(Guid CommentId) : IRequest;
 
 internal sealed class DeleteCommentCommandHandler(IApplicationDbContext db, ICurrentUser currentUser, TimeProvider timeProvider, Notifier notifier)
@@ -131,7 +134,7 @@ internal sealed class DeleteCommentCommandHandler(IApplicationDbContext db, ICur
         var me = currentUser.UserId ?? throw new UnauthorizedException();
         var comment = await db.Comments.FirstOrDefaultAsync(c => c.Id == request.CommentId && !c.IsDeleted, cancellationToken)
             ?? throw new NotFoundException("Коментар не знайдено.");
-        if (comment.UserId != me && !RecipeAccess.IsModerator(currentUser))
+        if (comment.UserId != me)
         {
             throw new ForbiddenAccessException("Видалити коментар може лише його автор.");
         }

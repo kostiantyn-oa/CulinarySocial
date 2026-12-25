@@ -1,4 +1,5 @@
 using System.Text;
+using CulinarySocial.Application.Common.Interfaces;
 using CulinarySocial.Application.Common.Options;
 using CulinarySocial.Application.Common.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -39,6 +40,20 @@ internal static class JwtAuthenticationSetup
                     ClockSkew = TimeSpan.FromSeconds(30), // замість стандартних 5 хв — токен живе лише 15
                     NameClaimType = AppClaimTypes.UserName,
                     RoleClaimType = AppClaimTypes.Role,
+                };
+                // Підпис і термін уже перевірено; лишилося відсіяти токени щойно заблокованих
+                options.Events = new JwtBearerEvents
+                {
+                    OnTokenValidated = context =>
+                    {
+                        var revoker = context.HttpContext.RequestServices.GetRequiredService<IAccessTokenRevoker>();
+                        if (Guid.TryParse(context.Principal?.FindFirst(AppClaimTypes.UserId)?.Value, out var userId)
+                            && revoker.IsRevoked(userId, context.SecurityToken.ValidFrom))
+                        {
+                            context.Fail("Сесію завершено.");
+                        }
+                        return Task.CompletedTask;
+                    },
                 };
             });
     }

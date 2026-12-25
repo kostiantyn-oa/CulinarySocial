@@ -52,6 +52,7 @@ public static class DependencyInjection
         services.AddSingleton<IOpaqueTokenService, OpaqueTokenService>();
         services.AddSingleton<IGoogleTokenValidator, GoogleTokenValidator>();
         services.AddSingleton<IHtmlSanitizer, HtmlContentSanitizer>();
+        services.AddSingleton<IAccessTokenRevoker, AccessTokenRevoker>(); // пам'ятає скасування, тож лише один екземпляр
 
         // Медіа: обробка зображень і сховище (зараз — диск; хмара — заміною лише цього рядка)
         services.AddSingleton<IImageProcessor, SkiaImageProcessor>();

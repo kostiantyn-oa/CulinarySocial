@@ -19,15 +19,18 @@ import { useAllergenNames } from '../../dictionaries/useDictionaries'
 import { DIFFICULTY_LABELS, dietLabels, formatMinutes } from '../labels'
 import { formatNumber } from './format'
 import { LikeButton } from './LikeButton'
+import { ReportActions } from '../../moderation/ReportActions'
 import { SaveButton } from '../../collections/SaveButton'
 
 interface RecipeHeaderProps {
   recipe: RecipeDetailDto
   onOpenAssistant: () => void
+  /** Модератор ухвалив рішення — статус рецепта міг змінитися */
+  onModerated: () => void
 }
 
 /** Шапка: назва, автор із «Підписатися», рейтинг, параметри, мітки дієт і алергенів, дії (лайк, зберегти, поділитися, друк, редагувати). */
-export function RecipeHeader({ recipe, onOpenAssistant }: RecipeHeaderProps) {
+export function RecipeHeader({ recipe, onOpenAssistant, onModerated }: RecipeHeaderProps) {
   const allergenName = useAllergenNames()
   const diets = dietLabels(recipe)
 
@@ -137,6 +140,7 @@ export function RecipeHeader({ recipe, onOpenAssistant }: RecipeHeaderProps) {
         <Button variant="outlined" startIcon={<PrintOutlined />} onClick={() => window.print()}>
           Друк
         </Button>
+        {recipe.status === 'Published' && <ReportActions type="Recipe" id={recipe.id} isOwn={recipe.isOwner} onModerated={onModerated} />}
         {recipe.isOwner && (
           <Button variant="contained" startIcon={<EditOutlined />} component={RouterLink} to={`/recipes/${recipe.id}/edit`}>
             Редагувати

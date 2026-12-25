@@ -493,6 +493,8 @@ export interface CommentDto {
   text: string | null
   isEdited: boolean
   isDeleted: boolean
+  /** Приховано модерацією: тексту й автора немає */
+  isHidden: boolean
   /** Позначка «Автор» — автор рецепта (поста, сету) */
   isByContentAuthor: boolean
   likesCount: number
@@ -1121,8 +1123,15 @@ export type NotificationType =
   | 'VerificationApproved'
   | 'VerificationRejected'
   | 'ContentHidden'
+  | 'ContentDeleted'
+  | 'ContentRestored'
+  | 'AppealRejected'
+  | 'Warning'
+  | 'Blocked'
+  | 'IngredientRejected'
 
-export interface NotificationTargetDto {
+/** Посилання на рецепт, пост або сет — у сповіщеннях і модерації */
+export interface ContentLinkDto {
   kind: 'Recipe' | 'Post' | 'MenuSet'
   id: string
   slug: string
@@ -1136,7 +1145,9 @@ export interface NotificationDto {
   type: NotificationType
   /** null — рішення модератора або акаунт видалено */
   actor: AuthorSummaryDto | null
-  target: NotificationTargetDto | null
+  target: ContentLinkDto | null
+  /** Чого стосується рішення модерації: самого запису чи коментаря або відгуку під ним */
+  subject: 'Content' | 'Comment' | 'Review'
   text: string | null
   createdAt: string
   isRead: boolean
@@ -1150,4 +1161,148 @@ export interface NotificationSettingsDto {
   reviews: boolean
   followers: boolean
   authorsChoice: boolean
+}
+
+// ---------- Модерація ----------
+
+export type ModerationTargetType = 'Recipe' | 'Post' | 'MenuSet' | 'Comment' | 'Review' | 'User' | 'Ingredient'
+export type ReportReason = 'Spam' | 'Offensive' | 'Plagiarism' | 'WrongCategory' | 'Other'
+export type SanctionType = 'Warning' | 'TemporaryBlock' | 'PermanentBlock'
+export type ModerationDecision = 'Reject' | 'Hide' | 'Delete' | 'SanctionOnly'
+export type ModerationActionType =
+  | 'ReportsRejected'
+  | 'AutoHidden'
+  | 'ContentHidden'
+  | 'ContentDeleted'
+  | 'ContentRestored'
+  | 'AppealRejected'
+  | 'UserWarned'
+  | 'UserBlocked'
+  | 'UserUnblocked'
+  | 'VerificationApproved'
+  | 'VerificationRejected'
+  | 'IngredientApproved'
+  | 'IngredientRejected'
+  | 'IngredientMerged'
+
+/** Чому мій запис приховано */
+export interface HiddenContentDto {
+  reason: string | null
+  hiddenAt: string | null
+  reportsPending: boolean
+  appealPending: boolean
+  lastRejection: string | null
+  canAppeal: boolean
+}
+
+export interface ModerationCountsDto {
+  reports: number
+  appeals: number
+  verifications: number
+  ingredients: number
+}
+
+/** Об'єкт скарги, як його бачить модератор */
+export interface ModeratedItemDto {
+  type: ModerationTargetType
+  id: string
+  /** null — акаунт видалено */
+  author: AuthorSummaryDto | null
+  label: string
+  text: string | null
+  photos: MediaRef[]
+  /** Сам запис або той, під яким залишено коментар чи відгук; для профілю — null */
+  link: ContentLinkDto | null
+  isHidden: boolean
+  isDeleted: boolean
+}
+
+export interface ReportDto {
+  reporter: AuthorSummaryDto | null
+  reason: ReportReason
+  comment: string | null
+  createdAt: string
+}
+
+export interface ReportGroupDto {
+  item: ModeratedItemDto
+  count: number
+  firstAt: string
+  reasons: { reason: ReportReason; count: number }[]
+  reports: ReportDto[]
+  /** Скільки санкцій автор уже мав */
+  warnings: number
+  canModerate: boolean
+  canSanction: boolean
+}
+
+export interface SanctionInput {
+  type: SanctionType
+  /** Лише для тимчасового блокування */
+  days: number | null
+}
+
+export interface ResolveReportsBody {
+  decision: ModerationDecision
+  reason: string | null
+  sanction: SanctionInput | null
+}
+
+export interface AppealDto {
+  id: string
+  item: ModeratedItemDto
+  message: string | null
+  hiddenReason: string | null
+  createdAt: string
+  canModerate: boolean
+}
+
+export interface PendingIngredientDto {
+  id: string
+  name: string
+  suggestedBy: AuthorSummaryDto | null
+  recipesCount: number
+  createdAt: string
+}
+
+export interface IngredientInput {
+  name: string
+  categoryId: string
+  isVegan: boolean
+  isVegetarian: boolean
+  isBasic: boolean
+  allergenIds: string[]
+  synonyms: string[]
+}
+
+export interface SanctionDto {
+  type: SanctionType
+  until: string | null
+  reason: string
+  moderatorName: string | null
+  createdAt: string
+}
+
+export interface ModerationUserDto {
+  user: AuthorSummaryDto
+  isBlocked: boolean
+  /** null для заблокованого — безстроково */
+  blockedUntil: string | null
+  blockReason: string | null
+  canSanction: boolean
+  sanctions: SanctionDto[]
+}
+
+export interface ModerationLogDto {
+  id: string
+  type: ModerationActionType
+  /** null — дію виконала система */
+  moderatorName: string | null
+  targetType: ModerationTargetType
+  targetId: string
+  label: string
+  reason: string | null
+  createdAt: string
+  item: ModeratedItemDto | null
+  canRestore: boolean
 }

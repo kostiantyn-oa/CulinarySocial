@@ -11,6 +11,7 @@ using CulinarySocial.Application.Features.Comments;
 using CulinarySocial.Application.Features.Feed;
 using CulinarySocial.Application.Features.Me;
 using CulinarySocial.Application.Features.Menus;
+using CulinarySocial.Application.Features.Moderation;
 using CulinarySocial.Application.Features.Notifications;
 using CulinarySocial.Application.Features.Recipes.Common;
 using CulinarySocial.Application.Features.Reviews;
@@ -88,6 +89,13 @@ public static class DependencyInjection
 
         // Сповіщення
         services.AddScoped<Notifier>();
+        services.AddScoped<ContentLinkReader>();
+
+        // Модерація
+        services.AddScoped<ModeratedItems>();
+        services.AddScoped<Moderator>();
+        services.AddScoped<IngredientWriter>();
+        services.AddScoped<RecipeDietRefresher>();
 
         // Culinary Assistant
         services.AddScoped<AssistantContext>();

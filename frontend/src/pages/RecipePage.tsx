@@ -6,7 +6,7 @@ import Chip from '@mui/material/Chip'
 import CircularProgress from '@mui/material/CircularProgress'
 import Grid from '@mui/material/Grid'
 import Stack from '@mui/material/Stack'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { getErrorMessage, getProblem } from '../api/problem'
 import { recipesApi } from '../api/recipes'
@@ -20,6 +20,7 @@ import { IngredientsPanel } from '../features/recipes/page/IngredientsPanel'
 import { RecipeGallery } from '../features/recipes/page/RecipeGallery'
 import { RecipeHeader } from '../features/recipes/page/RecipeHeader'
 import { MenusWithRecipe } from '../features/menus/MenuLists'
+import { HiddenNotice } from '../features/moderation/HiddenNotice'
 import { useRegisterView } from '../features/recipes/page/useRegisterView'
 import { RelatedRecipes } from '../features/recipes/page/RelatedRecipes'
 import { RichTextBlock } from '../features/recipes/page/RichTextBlock'
@@ -32,6 +33,7 @@ import { ReviewsSection } from '../features/reviews/ReviewsSection'
  */
 export default function RecipePage() {
   const { slug = '' } = useParams()
+  const queryClient = useQueryClient()
   const { user } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -102,11 +104,10 @@ export default function RecipePage() {
 
   return (
     <Stack spacing={5} component="article">
-      {recipe.status !== 'Published' && (
-        <Alert severity={recipe.status === 'Hidden' ? 'warning' : 'info'} sx={{ displayPrint: 'none' }}>
-          {recipe.status === 'Hidden'
-            ? 'Рецепт приховано модератором: його бачите лише ви та модератори.'
-            : 'Це чернетка — її бачите лише ви. Опублікуйте рецепт у редакторі, щоб його побачили інші.'}
+      {recipe.status === 'Hidden' && <HiddenNotice type="Recipe" id={recipe.id} isOwner={recipe.isOwner} />}
+      {recipe.status === 'Draft' && (
+        <Alert severity="info" sx={{ displayPrint: 'none' }}>
+          Це чернетка — її бачите лише ви. Опублікуйте рецепт у редакторі, щоб його побачили інші.
         </Alert>
       )}
 
@@ -117,7 +118,7 @@ export default function RecipePage() {
           <RecipeGallery key={recipe.id} cover={recipe.cover} gallery={recipe.gallery} title={recipe.title} />
         </Grid>
         <Grid size={{ xs: 12, md: 6 }}>
-          <RecipeHeader recipe={recipe} onOpenAssistant={() => openAssistant({ tab: 'substitute' })} />
+          <RecipeHeader recipe={recipe} onOpenAssistant={() => openAssistant({ tab: 'substitute' })} onModerated={() => void queryClient.invalidateQueries({ queryKey: ['recipes'] })} />
         </Grid>
       </Grid>
 

@@ -94,6 +94,11 @@ internal sealed class CreateReviewCommandHandler(
         {
             throw new ConflictException("Ви вже залишили відгук на цей рецепт — його можна відредагувати.");
         }
+        // Прихований відгук глобальний фільтр не показує, але місце він займає (унікальний індекс)
+        if (await db.Reviews.IgnoreQueryFilters().AnyAsync(r => r.RecipeId == recipeId && r.UserId == me && r.DeletedAt == null && r.IsHidden, cancellationToken))
+        {
+            throw new ConflictException("Ваш відгук на цей рецепт приховала модерація.");
+        }
         await ReviewRules.EnsureOwnPhotosAsync(db, me, request.PhotoIds, cancellationToken);
         await ReviewRules.EnsureOwnAdaptationAsync(db, me, recipeId, request.AdaptationId, cancellationToken);
 
@@ -150,7 +155,7 @@ internal sealed class UpdateReviewCommandHandler(
 
 // ---------- Видалити ----------
 
-/// <summary>DELETE /api/reviews/{id} — власник або модератор; м'яко, рейтинг перераховується.</summary>
+/// <summary>DELETE /api/reviews/{id} — лише власник (модератор — через панель модерації); м'яко, рейтинг перераховується.</summary>
 public sealed record DeleteReviewCommand(Guid ReviewId) : IRequest;
 
 internal sealed class DeleteReviewCommandHandler(IApplicationDbContext db, ICurrentUser currentUser, RecipeCounters counters, Notifier notifier)
@@ -161,7 +166,7 @@ internal sealed class DeleteReviewCommandHandler(IApplicationDbContext db, ICurr
         var me = currentUser.UserId ?? throw new UnauthorizedException();
         var review = await db.Reviews.FirstOrDefaultAsync(r => r.Id == request.ReviewId, cancellationToken)
             ?? throw new NotFoundException("Відгук не знайдено.");
-        if (review.UserId != me && !RecipeAccess.IsModerator(currentUser))
+        if (review.UserId != me)
         {
             throw new ForbiddenAccessException("Видалити відгук може лише його автор.");
         }

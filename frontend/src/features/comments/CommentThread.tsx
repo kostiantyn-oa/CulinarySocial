@@ -14,14 +14,13 @@ const VISIBLE_REPLIES = 3
 interface CommentThreadProps {
   root: CommentDto
   target: CommentTarget
-  canModerate: boolean
   canReply: boolean
   requireUser: () => boolean
   onChanged: () => void
 }
 
 /** Гілка: корінь і відповіді з одним відступом (вкладеність в один рівень — специфікація). */
-export function CommentThread({ root, target, canModerate, canReply, requireUser, onChanged }: CommentThreadProps) {
+export function CommentThread({ root, target, canReply, requireUser, onChanged }: CommentThreadProps) {
   const [replyTo, setReplyTo] = useState<CommentDto | null>(null)
   const [expanded, setExpanded] = useState(false)
 
@@ -30,13 +29,13 @@ export function CommentThread({ root, target, canModerate, canReply, requireUser
 
   // На видалений корінь сервер відповідь не прийме — кнопку не показуємо
   const replyHandler = (comment: CommentDto) =>
-    canReply && !root.isDeleted
+    canReply && !root.isDeleted && !root.isHidden
       ? () => {
           if (requireUser()) setReplyTo(comment)
         }
       : undefined
 
-  const itemProps = { canModerate, requireUser, onChanged }
+  const itemProps = { requireUser, onChanged }
 
   return (
     <Box sx={{ py: 2, borderBottom: 1, borderColor: 'divider' }}>

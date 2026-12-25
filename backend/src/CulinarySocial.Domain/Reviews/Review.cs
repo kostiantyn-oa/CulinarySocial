@@ -6,7 +6,7 @@ namespace CulinarySocial.Domain.Reviews;
 /// Відгук = оцінка 1–5 + текст + до 5 фото. Один на користувача й рецепт (можна редагувати).
 /// Автор рецепта може відповісти («Відповідь автора») і позначити найкращий («Вибір автора»).
 /// </summary>
-public sealed class Review : AuditableEntity, ISoftDeletable
+public sealed class Review : AuditableEntity, ISoftDeletable, IModerated
 {
     private readonly List<ReviewPhoto> _photos = [];
 
@@ -28,6 +28,8 @@ public sealed class Review : AuditableEntity, ISoftDeletable
     public string? AuthorReply { get; private set; }
     public DateTimeOffset? AuthorReplyAt { get; private set; }
     public DateTimeOffset? DeletedAt { get; private set; }
+    /// <summary>Приховано модерацією: не показується й не впливає на рейтинг (глобальний фільтр запитів)</summary>
+    public bool IsHidden { get; private set; }
 
     public IReadOnlyCollection<ReviewPhoto> Photos => _photos.AsReadOnly();
     public bool HasPhotos => _photos.Count > 0;
@@ -80,6 +82,15 @@ public sealed class Review : AuditableEntity, ISoftDeletable
     }
 
     public void SetAuthorsChoice(bool value) => IsAuthorsChoice = value;
+
+    /// <summary>«Вибір автора» знімається: автор міг тим часом відзначити інший відгук.</summary>
+    public void Hide()
+    {
+        IsHidden = true;
+        IsAuthorsChoice = false;
+    }
+
+    public void Unhide() => IsHidden = false;
 
     public void AttachAdaptation(Guid? adaptationId) => AdaptationId = adaptationId;
 

@@ -41,7 +41,8 @@ internal static class DemoDataInitializer
         var result = await scope.ServiceProvider.GetRequiredService<DemoDataSeeder>().SeedAsync(password, args.Contains(ReplaceRecipes));
         if (result.Graph is not { } graph)
         {
-            app.Logger.LogInformation("Демо-дані вже є в базі — їх не змінено. Додано сповіщень: {Count}.", result.Notifications);
+            app.Logger.LogInformation("Демо-дані вже є в базі — їх не змінено. Додано сповіщень: {Count}, записів у черги модератора: {Moderation}.",
+                result.Notifications, result.ModerationItems);
             return;
         }
 
@@ -50,9 +51,9 @@ internal static class DemoDataInitializer
             app.Logger.LogInformation("Прибрано з сайту попередні рецепти ({Count}): {Titles}", result.RemovedRecipes.Count, string.Join("; ", result.RemovedRecipes));
         }
         app.Logger.LogInformation(
-            "Демо-дані додано: користувачів {Users}, рецептів {Recipes}, постів {Posts}, сетів {Menus}, колекцій {Collections}, відгуків {Reviews}, коментарів {Comments}, лайків рецептів {Likes}, підписок {Follows}, сповіщень {Notifications}.",
+            "Демо-дані додано: користувачів {Users}, рецептів {Recipes}, постів {Posts}, сетів {Menus}, колекцій {Collections}, відгуків {Reviews}, коментарів {Comments}, лайків рецептів {Likes}, підписок {Follows}, сповіщень {Notifications}, у чергах модератора {Moderation}.",
             graph.Of<User>().Count(), graph.Of<Recipe>().Count(), graph.Of<BlogPost>().Count(), graph.Of<MenuSet>().Count(),
             graph.Of<Collection>().Count(c => !c.IsDefault), graph.Of<Review>().Count(), graph.Of<Comment>().Count(),
-            graph.Of<RecipeLike>().Count(), graph.Of<Follow>().Count(), result.Notifications);
+            graph.Of<RecipeLike>().Count(), graph.Of<Follow>().Count(), result.Notifications, result.ModerationItems);
     }
 }

@@ -13,7 +13,6 @@ import type { CommentTarget } from '../../api/types'
 import { useScrollToHash } from '../../app/useScrollToHash'
 import { ConfirmEmailNotice } from '../auth/ConfirmEmailNotice'
 import { useAuth } from '../auth/useAuth'
-import { hasRole } from '../auth/useCurrentUser'
 import { CommentForm } from './CommentForm'
 import { CommentThread } from './CommentThread'
 
@@ -87,7 +86,6 @@ export function CommentsSection({ target }: { target: CommentTarget }) {
           key={root.id}
           root={root}
           target={target}
-          canModerate={hasRole(user, 'Moderator') || hasRole(user, 'Admin')}
           canReply={!user || user.emailConfirmed}
           requireUser={requireUser}
           onChanged={() => void refresh()}

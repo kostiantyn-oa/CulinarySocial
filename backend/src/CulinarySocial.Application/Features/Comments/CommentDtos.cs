@@ -3,7 +3,7 @@ using CulinarySocial.Application.Features.Recipes.Common;
 namespace CulinarySocial.Application.Features.Comments;
 
 /// <param name="Author">null — акаунт видалено («Видалений користувач»)</param>
-/// <param name="Text">null — коментар видалено («Коментар видалено»)</param>
+/// <param name="Text">null — коментар видалено або приховано модерацією</param>
 /// <param name="IsByContentAuthor">Позначка «Автор»: коментар автора рецепта (поста, сету)</param>
 /// <param name="Replies">Відповіді (лише в кореневих коментарів), старіші першими</param>
 public sealed record CommentDto(
@@ -13,6 +13,7 @@ public sealed record CommentDto(
     string? Text,
     bool IsEdited,
     bool IsDeleted,
+    bool IsHidden,
     bool IsByContentAuthor,
     int LikesCount,
     bool IsLikedByMe,

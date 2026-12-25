@@ -1,4 +1,5 @@
 using CulinarySocial.Domain.Media;
+using CulinarySocial.Domain.Moderation;
 using CulinarySocial.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -30,6 +31,8 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
 
         // enum рядком — у pgAdmin видно «Active», а не 0
         builder.Property(u => u.Status).HasConversion<string>().HasMaxLength(20);
+
+        builder.Property(u => u.BlockReason).HasMaxLength(ModerationConstraints.ReasonMaxLength);
 
         builder.Ignore(u => u.HasPassword);
 

@@ -10,6 +10,7 @@ using CulinarySocial.Domain.Common;
 using CulinarySocial.Domain.Dictionaries;
 using CulinarySocial.Domain.Media;
 using CulinarySocial.Domain.Menus;
+using CulinarySocial.Domain.Moderation;
 using CulinarySocial.Domain.Notifications;
 using CulinarySocial.Domain.Recipes;
 using CulinarySocial.Domain.Reviews;
@@ -73,6 +74,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     // Сповіщення
     public DbSet<Notification> Notifications => Set<Notification>();
 
+    // Модерація
+    public DbSet<Report> Reports => Set<Report>();
+    public DbSet<ContentAppeal> ContentAppeals => Set<ContentAppeal>();
+    public DbSet<UserSanction> UserSanctions => Set<UserSanction>();
+    public DbSet<ModerationAction> ModerationActions => Set<ModerationAction>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // Розширення PostgreSQL для нечіткого пошуку (автодоповнення, пошук з одруківками)
@@ -97,7 +104,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         }
     }
 
-    /// <summary>Для кожної сутності ISoftDeletable додає фільтр «DeletedAt IS NULL».</summary>
+    /// <summary>
+    /// Для кожної сутності ISoftDeletable додає фільтр «DeletedAt IS NULL». Для відгуків — ще й «не приховано»:
+    /// тоді прихований зникає зі списків, рейтингу й популярності одразу, без умови в кожному запиті.
+    /// У рецептів, постів і сетів IsHidden — це статус (не колонка), його перевіряють запити видимості.
+    /// </summary>
     private static void ApplySoftDeleteFilters(ModelBuilder modelBuilder)
     {
         foreach (var entityType in modelBuilder.Model.GetEntityTypes())
@@ -112,6 +123,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             var body = Expression.Equal(
                 Expression.Property(parameter, nameof(ISoftDeletable.DeletedAt)),
                 Expression.Constant(null, typeof(DateTimeOffset?)));
+
+            if (entityType.FindProperty(nameof(IModerated.IsHidden)) is not null)
+            {
+                body = Expression.AndAlso(body, Expression.Not(Expression.Property(parameter, nameof(IModerated.IsHidden))));
+            }
 
             modelBuilder.Entity(clrType).HasQueryFilter(Expression.Lambda(body, parameter));
         }
